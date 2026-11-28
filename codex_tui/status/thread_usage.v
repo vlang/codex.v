@@ -369,11 +369,9 @@ fn thread_usage_ascii_equal(left &string, right &string) bool {
 	for index in 0 .. left.len {
 		a := (*left)[index]
 		b := (*right)[index]
-		if (if a >= `A` && a <= `Z` { a + 32 } else { a }) != (if b >= `A` && b <= `Z` {
-			b + 32
-		} else {
-			b
-		}) {
+		lower_a := if a >= `A` && a <= `Z` { a + 32 } else { a }
+		lower_b := if b >= `A` && b <= `Z` { b + 32 } else { b }
+		if lower_a != lower_b {
 			return false
 		}
 	}

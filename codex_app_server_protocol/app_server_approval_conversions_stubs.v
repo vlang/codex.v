@@ -114,7 +114,9 @@ pub:
 // limitations remain owned by codex_utils_path_uri's target-specific shims.
 fn approval_permission_path_uri(path codex_utils_path_uri.LegacyAppPathString) !codex_utils_path_uri.PathUri {
 	text := path.as_str()
-	if absolute := codex_utils_absolute_path.from_absolute_path(&text) {
+	// LegacyAppPathString::try_from uses the checked constructor: a relative or
+	// foreign-platform path must not be resolved against the current directory.
+	if absolute := codex_utils_absolute_path.from_absolute_path_checked(&text) {
 		return codex_utils_path_uri.PathUri.from_abs_path(&absolute)
 	}
 	if uri := path.to_inferred_path_uri() {
@@ -137,7 +139,7 @@ fn approval_core_path_uri(path &permissions.FileSystemPath) ?codex_utils_path_ur
 	if path.kind != 'path' {
 		return none
 	}
-	absolute := codex_utils_absolute_path.from_absolute_path(&path.path) or { return none }
+	absolute := codex_utils_absolute_path.from_absolute_path_checked(&path.path) or { return none }
 	return codex_utils_path_uri.PathUri.from_abs_path(&absolute)
 }
 
@@ -192,9 +194,14 @@ pub fn AdditionalFileSystemPermissions.from_core(value models.FileSystemPermissi
 				access: .write
 			}
 		}
+		// Materialize options before the aggregate so each array transfers ownership once.
+		mut optional_read := ?[]codex_utils_path_uri.LegacyAppPathString(none)
+		mut optional_write := ?[]codex_utils_path_uri.LegacyAppPathString(none)
+		if read.len > 0 { optional_read = read }
+		if write.len > 0 { optional_write = write }
 		return AdditionalFileSystemPermissions{
-			read:                if read.len > 0 { read } else { none }
-			write:               if write.len > 0 { write } else { none }
+			read:                optional_read
+			write:               optional_write
 			glob_scan_max_depth: none
 			entries:             entries
 		}
@@ -233,9 +240,13 @@ pub fn AdditionalFileSystemPermissions.from_core(value models.FileSystemPermissi
 	for entry in value.entries {
 		entries << FileSystemSandboxEntry.from_core(entry)
 	}
+	mut optional_read := ?[]codex_utils_path_uri.LegacyAppPathString(none)
+	mut optional_write := ?[]codex_utils_path_uri.LegacyAppPathString(none)
+	if legacy_compatible && read.len > 0 { optional_read = read }
+	if legacy_compatible && write.len > 0 { optional_write = write }
 	return AdditionalFileSystemPermissions{
-		read:                if legacy_compatible && read.len > 0 { read } else { none }
-		write:               if legacy_compatible && write.len > 0 { write } else { none }
+		read:                optional_read
+		write:               optional_write
 		glob_scan_max_depth: value.glob_scan_max_depth
 		entries:             entries
 	}

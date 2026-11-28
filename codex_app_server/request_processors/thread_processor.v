@@ -3324,12 +3324,16 @@ fn (processor &ThreadRequestProcessor) thread_resume_inner(
 	}
 	if typesafe_overrides.approval_policy == none && request_overrides.has_value
 		&& 'approval_policy' in request_overrides.value {
-		approval_policy_value := request_overrides.value['approval_policy']
-		request_overrides.value.delete('approval_policy')
-		typesafe_overrides.approval_policy = parse_approval_policy_override(&approval_policy_value) or {
+		// Borrow the map entry while parsing, then remove it after that borrow ends.
+		// Moving an indexed value would leave the remaining override map partially moved.
+		// The key was checked above, and the map is not mutated until parsing finishes.
+		approval_policy_value := unsafe { &request_overrides.value['approval_policy'] }
+		approval_policy := parse_approval_policy_override(approval_policy_value) or {
 			processor.outgoing.send_error(clone_connection_request_id(&request_id), invalid_params('invalid `approval_policy` config override: ${err}'))
 			return .stop
 		}
+		request_overrides.value.delete('approval_policy')
+		typesafe_overrides.approval_policy = approval_policy
 	}
 	has_explicit_model_resume_override := has_model_resume_override(&request_overrides, &typesafe_overrides)
 	persisted_metadata := processor.load_and_apply_persisted_resume_metadata(&history, mut request_overrides, mut typesafe_overrides)
@@ -3346,10 +3350,9 @@ fn (processor &ThreadRequestProcessor) thread_resume_inner(
 	history_cwd_for_state := resume_history_cwd(&history)
 	history_cwd_for_load := resume_history_cwd(&history)
 	persisted_settings_result := persisted_resume_settings.latest_persisted_resume_settings(&history.items)
-	persisted_settings := if persisted_settings_result.has_value {
-		?PersistedResumeSettings(persisted_settings_result.value)
-	} else {
-		?PersistedResumeSettings(none)
+	mut persisted_settings := ?PersistedResumeSettings(none)
+	if persisted_settings_result.has_value {
+		persisted_settings = persisted_settings_result.value
 	}
 	config_state := ResumeConfigState{
 		history_cwd:        history_cwd_for_state

@@ -2112,7 +2112,9 @@ pub fn build_mentions_v2_catalog(skills ?[]skill_metadata.SkillMetadata, plugins
 		}
 	}
 	candidates << skill_candidates
-	return candidates
+	// Use a fresh return binding so V's ownership checker counts the array transfer once.
+	result := candidates
+	return result
 }
 
 // STUB: super::mentions_v2::MentionV2Selection.

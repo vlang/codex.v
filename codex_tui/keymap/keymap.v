@@ -1824,7 +1824,7 @@ fn (resolved_keymap &RuntimeKeymap) validate_conflicts() ! {
 			action:   'toggle_side_conversation'
 			bindings: side_toggle_bindings.clone()
 		},
-	], approval_overlay_bindings, [
+	], &approval_overlay_bindings, [
 		AllowedOverlap{
 			primary:  'clear_terminal'
 			shadowed: 'list.move_right'
@@ -2119,7 +2119,7 @@ fn validate_unique(context string, pairs []ActionBindings) ! {
 	}
 }
 
-fn validate_no_shadow_with_allowed_overlaps(context string, primary []ActionBindings, shadowed []ActionBindings, allowed_overlaps []AllowedOverlap) ! {
+fn validate_no_shadow_with_allowed_overlaps(context string, primary []ActionBindings, shadowed &[]ActionBindings, allowed_overlaps []AllowedOverlap) ! {
 	mut seen := map[string]string{}
 	for pair in primary {
 		for binding in pair.bindings {

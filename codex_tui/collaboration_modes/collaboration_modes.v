@@ -27,9 +27,10 @@ fn filtered_presets(catalog &model_catalog.ModelCatalog) []config_types.Collabor
 pub fn default_mask(catalog &model_catalog.ModelCatalog) ?config_types.CollaborationModeMask {
 	presets := filtered_presets(catalog)
 	for index in 0 .. presets.len {
-		if mode := presets[index].mode {
+		preset := &presets[index]
+		if mode := preset.mode {
 			if mode == .default_mode {
-				return (&presets[index]).clone()
+				return preset.clone()
 			}
 		}
 	}

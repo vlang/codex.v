@@ -760,9 +760,9 @@ fn test_probe_order_and_short_circuit_reads() {
 	}
 }
 
-fn cache_thread_read(cache &TerminalInfoCache, env &Environment) TerminalInfo {
+fn cache_thread_read(cache &TerminalInfoCache, env &Environment, results chan TerminalInfo) {
 	mut shared_cache := unsafe { cache }
-	return shared_cache.get_or_init(env)
+	results <- shared_cache.get_or_init(env)
 }
 
 fn test_lazy_cache_initializes_once_and_clones_for_concurrent_callers() {
@@ -776,11 +776,20 @@ fn test_lazy_cache_initializes_once_and_clones_for_concurrent_callers() {
 	}
 	env := Environment(&recorded)
 	cache := &TerminalInfoCache{}
-	mut workers := []thread TerminalInfo{cap: 12}
-	for _ in 0 .. 12 {
-		workers << spawn cache_thread_read(cache, &env)
+	// Transfer owned results through a channel: V's ownership cleanup treats
+	// arrays of value-returning thread handles as arrays of their return values.
+	completed := chan TerminalInfo{cap: 12}
+	mut workers := [12]thread{}
+	for index in 0 .. workers.len {
+		workers[index] = spawn cache_thread_read(cache, &env, completed)
 	}
-	results := workers.wait()
+	workers.wait()
+	mut received := []TerminalInfo{cap: 12}
+	for _ in 0 .. 12 {
+		received << <-completed
+	}
+	completed.close()
+	results := received
 	assert results.len == 12
 	for index in 0 .. results.len {
 		terminal := &results[index]

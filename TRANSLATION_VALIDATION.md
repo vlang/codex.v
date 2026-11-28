@@ -1,6 +1,10 @@
 # Translation validation
 
-The latest batch translates these Rust TUI files, including all declarations,
+This file records an earlier TUI translation batch. For current compiler setup,
+runtime coverage, validation, and dependency boundaries, see
+[PORTING_STATUS.md](PORTING_STATUS.md).
+
+That batch translated these Rust TUI files, including all declarations,
 comments, and the four original tests in the included test modules:
 
 | Rust source | V module | Executable tests |

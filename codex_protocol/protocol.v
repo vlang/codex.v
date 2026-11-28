@@ -2839,7 +2839,7 @@ pub fn (policy &TruncationPolicy) token_budget() usize {
 	return match policy.kind {
 		.bytes {
 			value := codex_utils_string.approx_tokens_from_byte_count(policy.limit)
-			if value < 0 { usize(0) } else { usize(value) }
+			if value > u64(~usize(0)) { ~usize(0) } else { usize(value) }
 		}
 		.tokens { policy.limit }
 	}

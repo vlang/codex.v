@@ -1,3 +1,7 @@
 *.swp
 *.v3cc.*
 *_test
+/codex.v
+/codex.v.exe
+/codex
+/codex.exe

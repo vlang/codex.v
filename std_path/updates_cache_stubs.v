@@ -1,9 +1,9 @@
 module std_path
 
-import os
-
 // STUB: Path::join's owned PathBuf boundary for updates_cache's relative filename.
-// Config's untranslated AbsolutePathBuf currently stores its owned bytes in string.
+// This legacy signature returns owned native bytes instead of a PathBuf wrapper.
 pub fn (path &Path) join(component &string) string {
-	return os.join_path_single(path.to_path_buf(), component.clone())
+	child := Path.new(component)
+	joined := path.join_path(&child)
+	return joined.bytes
 }

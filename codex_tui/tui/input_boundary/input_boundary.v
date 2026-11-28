@@ -137,7 +137,7 @@ fn native_readability_result(result C.CodexInputBoundaryReading) !bool {
 		else {
 			// The fixed native buffer lives through this copy. Error messages become owned V
 			// strings, preserving io::Error's ownership rather than borrowing strerror storage.
-			message := unsafe { (&char(&result.message[0])).vstring() }
+			message := unsafe { cstring_to_vstring(&char(&result.message[0])) }
 			kind := match result.error_kind {
 				1 { std_io.ErrorKind.interrupted }
 				2 { std_io.ErrorKind.not_found }

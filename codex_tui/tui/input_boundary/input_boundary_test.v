@@ -583,6 +583,35 @@ fn test_native_high_bit_os_error_retains_rust_signed_i32_code() {
 	assert false
 }
 
+fn error_from_native_buffer(message &string) IError {
+	mut reading := C.CodexInputBoundaryReading{
+		error_type: 3
+		error_kind: 3
+		error_code: 13
+	}
+	assert message.len < reading.message.len
+	for index in 0 .. message.len {
+		reading.message[index] = char((*message)[index])
+	}
+	native_readability_result(reading) or { return err }
+	panic('expected a native error')
+}
+
+fn test_native_error_owns_its_message_after_the_stack_buffer_expires() {
+	mut first_message := 'first native error'
+	$if ownership ? {
+		first_message = first_message.to_owned()
+	}
+	first := error_from_native_buffer(&first_message)
+	second_message := 'another native error'
+	second := error_from_native_buffer(&second_message)
+	assert first.msg() == 'first native error (os error 13)'
+	assert second.msg() == 'another native error (os error 13)'
+	assert first.msg() == 'first native error (os error 13)'
+	assert first.code() == 13
+	assert first_message == 'first native error'
+}
+
 fn test_new_native_descriptor_is_read_only_and_close_on_exec_without_changing_stdin() {
 	$if unix && !plan9 {
 		stdin_flags := C.fcntl(0, C.F_GETFL)
