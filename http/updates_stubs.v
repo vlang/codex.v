@@ -14,7 +14,7 @@ pub fn HeaderValue.from_static(value &string) HeaderValue {
 // STUB: http::HeaderMap's observed owned header entries. The complete HTTP
 // header collection and login's environment-dependent defaults are untranslated.
 pub struct HeaderMap {
-pub:
+pub mut:
 	values             map[string]string
 	unavailable_reason string
 }

@@ -119,19 +119,20 @@ pub fn (request RouteAwareRequestBuilder) headers(headers http.HeaderMap) RouteA
 	return RouteAwareRequestBuilder{ settings: request.settings, url: request.url, request_headers: headers }
 }
 
-// STUB: reqwest::Response's observed status and owned JSON body.
-pub struct Response {
+// STUB: client.rs::HttpResponse aliases reqwest::Response; preserve its observed
+// status and owned JSON body separately from request.rs::Response's wire bytes.
+pub struct HttpResponse {
 	status int
 	body   string
 }
 
 // STUB: reqwest::Response::status borrows the response and returns a Copy code.
-pub fn (response &Response) status() http.StatusCode {
+pub fn (response &HttpResponse) status() http.StatusCode {
 	return http.StatusCode.from_response(response.status)
 }
 
 // STUB: consumes the response and preserves reqwest's HTTP 4xx/5xx error branch.
-pub fn (response Response) error_for_status() !Response {
+pub fn (response HttpResponse) error_for_status() !HttpResponse {
 	if response.status >= 400 && response.status < 600 {
 		return error('HTTP status ${response.status}')
 	}
@@ -142,7 +143,7 @@ pub fn (response Response) error_for_status() !Response {
 // derived Deserialize translation; malformed JSON stays an error. V3 cannot
 // specialize a return-only generic method inside a release-gated imported
 // module, so the typed derive function is an explicit, allocation-free witness.
-pub fn (response Response) json[T](deserialize fn (&string) !T) !T {
+pub fn (response HttpResponse) json[T](deserialize fn (&string) !T) !T {
 	return deserialize(&response.body)
 }
 
@@ -186,7 +187,7 @@ mut:
 const updates_transport_fixture = &UpdatesTransportFixture{}
 
 // STUB: source-shaped send consumes the builder and propagates transport errors.
-pub fn (request RouteAwareRequestBuilder) send() !Response {
+pub fn (request RouteAwareRequestBuilder) send() !HttpResponse {
 	if request.request_headers.unavailable_reason.len > 0 {
 		return error(request.request_headers.unavailable_reason)
 	}
@@ -212,7 +213,7 @@ pub fn (request RouteAwareRequestBuilder) send() !Response {
 	if response.transport_error.len > 0 {
 		return error(response.transport_error)
 	}
-	return Response{ status: response.status, body: response.body }
+	return HttpResponse{ status: response.status, body: response.body }
 }
 
 $if test {

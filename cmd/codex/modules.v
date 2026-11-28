@@ -262,3 +262,11 @@ import uuid as _
 import vt100 as _
 import windows_sys.win32.foundation as _
 import windows_sys.win32.system.console as _
+import bytes as _
+import http.header as _
+import semver as _
+import tempfile as _
+import zstd.stream as _
+import codex_protocol.auth as _
+import base64 as _
+import codex_login.token_data as _

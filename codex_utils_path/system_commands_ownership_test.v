@@ -1,6 +1,9 @@
 module codex_utils_path
 
-// STUB: verify borrowed trusted-helper discovery retains its heap-owned name,
+import dunce
+import std_path
+
+// verify borrowed trusted-helper discovery retains its heap-owned name,
 // rejects path escapes and native NULs, and supplies a trusted child PATH.
 fn test_keyboard_system_helper_borrows_name_and_rejects_path_escapes() {
 	mut name := $if windows { 'cmd' } $else { 'sh' }
@@ -23,15 +26,21 @@ fn test_keyboard_system_helper_borrows_name_and_rejects_path_escapes() {
 	assert !path.starts_with(';')
 }
 
-// STUB: trust checks compare components, preventing sibling-prefix bypasses.
+// trust checks compare components, preventing sibling-prefix bypasses.
 fn test_keyboard_installation_root_component_boundaries() {
 	$if !windows {
 		root := '/usr/local'
 		installed := '/usr/local/bin/tmux'
 		sibling := '/usr/local-untrusted/tmux'
-		assert keyboard_path_within(&installed, &root)
-		assert !keyboard_path_within(&sibling, &root)
+		installed_view := std_path.Path.new(&installed)
+		root_view := std_path.Path.new(&root)
+		assert installed_view.starts_with(&root_view)
+		sibling_view := std_path.Path.new(&sibling)
+		assert !sibling_view.starts_with(&root_view)
 		missing := '/codex-missing-installation-root/probe'
-		assert keyboard_canonicalize(&missing) == none
+		missing_view := std_path.Path.new(&missing)
+		if _ := dunce.canonicalize(&missing_view) {
+			assert false
+		}
 	}
 }

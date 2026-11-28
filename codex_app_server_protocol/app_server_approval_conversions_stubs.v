@@ -114,7 +114,9 @@ pub:
 // limitations remain owned by codex_utils_path_uri's target-specific shims.
 fn approval_permission_path_uri(path codex_utils_path_uri.LegacyAppPathString) !codex_utils_path_uri.PathUri {
 	text := path.as_str()
-	if absolute := codex_utils_absolute_path.from_absolute_path(&text) {
+	// LegacyAppPathString::try_from uses the checked constructor: a relative or
+	// foreign-platform path must not be resolved against the current directory.
+	if absolute := codex_utils_absolute_path.from_absolute_path_checked(&text) {
 		return codex_utils_path_uri.PathUri.from_abs_path(&absolute)
 	}
 	if uri := path.to_inferred_path_uri() {
@@ -137,7 +139,7 @@ fn approval_core_path_uri(path &permissions.FileSystemPath) ?codex_utils_path_ur
 	if path.kind != 'path' {
 		return none
 	}
-	absolute := codex_utils_absolute_path.from_absolute_path(&path.path) or { return none }
+	absolute := codex_utils_absolute_path.from_absolute_path_checked(&path.path) or { return none }
 	return codex_utils_path_uri.PathUri.from_abs_path(&absolute)
 }
 

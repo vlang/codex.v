@@ -21,8 +21,9 @@ the default `codex.v` directory name. To choose a different executable name, use
 
 The entry point lives in `cmd/codex`, selected by `base_url` in `v.mod`. Its
 `modules.v` imports every translated module so the root build checks their V
-declarations and function bodies. Keeping the entry sources in this directory
-also prevents the generated `codex.v` executable from being read as source on a
+declarations and active function bodies. Generic bodies are checked through their
+instantiated calls, including those exercised by tests. Keeping the entry sources
+in this directory also prevents the generated `codex.v` executable from being read as source on a
 second `v .` invocation. The CLI tests check that the import list stays complete.
 
 This is still a partial port. The executable supports help and the V port's
@@ -41,8 +42,7 @@ Remove that generated executable before formatting again, or build with
 v fmt -verify .
 v .
 v . # Also verify rebuilding in the same checkout.
-v test cmd/codex
-v test codex_tui/status
+v test .
 v -ownership -o /tmp/codex-ownership .
 v -ownership -d ownership -skip-running -o /tmp/codex-cli-tests cmd/codex/main_test.v
 /tmp/codex-cli-tests
@@ -50,10 +50,16 @@ v -ownership -d ownership -skip-running -o /tmp/codex-status-tests codex_tui/sta
 /tmp/codex-status-tests
 ```
 
-The root build workflow runs these checks plus the request processor, approval
-conversion, composer, collaboration-mode, keymap, and terminal-input tests. See
-[TRANSLATION_VALIDATION.md](TRANSLATION_VALIDATION.md) for the earlier validation
-of individual translated modules and their runtime boundaries.
+The root build workflow runs the full translated test suite, the root ownership
+build, and direct ownership tests for the CLI, terminal input, and the newly
+translated runtime foundations. Foundation tests also run with GC disabled so
+ownership errors cannot be hidden by the collector. `v -ownership test` is not
+supported; compile test entries directly as shown above.
+
+See [PORTING_STATUS.md](PORTING_STATUS.md) for the current source coverage,
+validation, language adaptations, and remaining runtime work.
+[TRANSLATION_VALIDATION.md](TRANSLATION_VALIDATION.md) records an earlier TUI
+translation batch and its historical compiler setup.
 
 ## Translation source
 

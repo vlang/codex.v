@@ -8,6 +8,7 @@ import std_io
 // STUB: std::fs::Metadata, retaining the file type observed by startup_preflight.rs.
 pub struct Metadata {
 	directory bool
+	symlink   bool
 }
 
 // STUB: std::fs::Metadata::is_dir.

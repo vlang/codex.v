@@ -12,7 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       VJOBS: 2
     steps:
@@ -28,26 +28,61 @@ jobs:
           v .
           ./codex.v --help
           ./codex.v --version
-      - name: Test the entry point and affected modules
-        run: |
-          for module in \
-            cmd/codex \
-            codex_app_server/request_processors \
-            codex_tui/app_server_approval_conversions \
-            codex_tui/bottom_pane \
-            codex_tui/collaboration_modes \
-            codex_tui/keymap \
-            codex_tui/status \
-            codex_tui/tui/input_boundary
-          do
-            v test "$module"
-          done
+      - name: Run all translated tests
+        run: v test .
       - name: Check ownership
         run: |
+          set -euo pipefail
+          run_checked() {
+            "$1" 2>&1 | tee "$1.log"
+            if grep -Eq 'double string\.free\(\) detected|AddressSanitizer|runtime error:|double free or corruption' "$1.log"; then
+              echo "Ownership runtime diagnostics in $1" >&2
+              return 1
+            fi
+          }
           v -ownership -o "$RUNNER_TEMP/codex-ownership" .
           v -ownership -d ownership -skip-running -o "$RUNNER_TEMP/codex-cli-tests" cmd/codex/main_test.v
-          "$RUNNER_TEMP/codex-cli-tests"
+          run_checked "$RUNNER_TEMP/codex-cli-tests"
           v -ownership -d ownership -skip-running -o "$RUNNER_TEMP/codex-status-tests" codex_tui/status/thread_usage_test.v
-          "$RUNNER_TEMP/codex-status-tests"
+          run_checked "$RUNNER_TEMP/codex-status-tests"
           v -ownership -d ownership -skip-running -o "$RUNNER_TEMP/codex-input-tests" codex_tui/tui/input_boundary/input_boundary_test.v
-          "$RUNNER_TEMP/codex-input-tests"
+          run_checked "$RUNNER_TEMP/codex-input-tests"
+      - name: Check translated runtime foundations without GC
+        run: |
+          set -euo pipefail
+          run_checked() {
+            "$1" 2>&1 | tee "$1.log"
+            if grep -Eq 'double string\.free\(\) detected|AddressSanitizer|runtime error:|double free or corruption' "$1.log"; then
+              echo "Ownership runtime diagnostics in $1" >&2
+              return 1
+            fi
+          }
+          for entry in \
+            codex_utils_string/*_test.v \
+            codex_utils_home_dir/*_test.v \
+            codex_utils_absolute_path/*_test.v \
+            codex_utils_path/*_test.v \
+            codex_install_context/*_test.v \
+            codex_http_client/*_test.v \
+            codex_protocol/auth/*_test.v \
+            codex_protocol/truncation_policy_test.v \
+            codex_terminal_detection/terminal_detection_test.v \
+            codex_login/*_test.v \
+            codex_login/token_data/*_test.v \
+            base64/*_test.v \
+            bytes/*_test.v \
+            chrono/token_data_test.v \
+            dunce/*_test.v \
+            semver/*_test.v \
+            std_fs/path_utils_stubs_test.v \
+            std_path/absolute_path_native_test.v \
+            tempfile/*_test.v \
+            zstd/stream/*_test.v
+          do
+            output="$RUNNER_TEMP/ownership-${entry//\//_}"
+            v -ownership -d ownership -gc none -skip-running -o "$output" "$entry"
+            run_checked "$output"
+            rm "$output" "$output.log"
+          done
+      - name: Check Windows filesystem adapter types
+        run: v -os windows -ownership -d ownership -check std_fs/path_utils_windows_test.v
