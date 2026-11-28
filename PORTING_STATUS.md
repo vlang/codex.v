@@ -19,7 +19,7 @@ The pinned Rust workspace contains 151 Cargo packages and 3,840 Rust files,
 including tests. Successful compilation of the currently translated modules is
 not evidence that all of that workspace has been implemented.
 
-## Runtime foundations translated in this batch
+## Runtime foundations translated in PR #1
 
 The complete listed source files were read and inventoried before translation.
 Their runtime declarations, branches, comments, and original tests are retained;
@@ -101,6 +101,58 @@ validate callback state. The URL-safe base64 decoder enforces the source's
 no-padding and trailing-bit rules. Parsing claims does not verify a JWT signature;
 that is also the contract of the corresponding Rust helpers.
 
+## Streaming, output truncation, and templates
+
+This continuation uses the same pinned Codex Rust snapshot. Runtime changes are
+translations of the listed source declarations and algorithms, including their
+original branches, comments, and tests.
+
+| Rust source, relative to `codex-rs/` | V owner | Original tests retained |
+| --- | --- | ---: |
+| `utils/stream-parser/src/{lib.rs,assistant_text.rs,citation.rs,inline_hidden_tag.rs,proposed_plan.rs,stream_text.rs,tagged_line_parser.rs,utf8_stream.rs}` | `codex_utils_stream_parser` | 27 |
+| `utils/output-truncation/src/{lib.rs,truncate_tests.rs}` | `codex_utils_output_truncation` | 19 |
+| `utils/template/src/lib.rs` | `codex_utils_template` | 14 |
+| `protocol/src/models.rs`: output content/body/payload types and implementations, image-detail declaration/default, and their six direct output tests | `codex_protocol.models` | 6 |
+| `protocol/src/dynamic_tools.rs::DynamicToolCallOutputContentItem` and its derived runtime operations | `codex_protocol.dynamic_tools` | 0 |
+
+The three complete utility crates cover 11 source files and 2,550 Rust lines.
+The protocol work translates the named declarations needed by output truncation;
+it does not complete either protocol source file. There are 66 original source
+tests in this continuation, with additional checks for V ownership and explicit
+serde-derived behavior.
+
+The streaming parsers preserve incremental visible text, hidden citation and
+inline-tag extraction, complete-line proposed-plan recognition, partial delimiter
+buffering, EOF behavior, and complete-chunk rollback on invalid UTF-8. The output
+utilities preserve byte/token budgets, omitted-item markers, audio cost callbacks,
+success metadata, and media order. The template parser retains delimiter escapes,
+Unicode byte offsets, sorted placeholder validation, and source error variants.
+
+Required language and dependency mappings are explicit:
+
+- Rust payload enums use typed discriminants and payload fields; borrowed optional
+  output views retain a reference to their original owner.
+- Rust's associated parser payload type is a V generic parameter. Rust's borrowed
+  iterator results use owned V results only where the language cannot express the
+  source lifetime. Consuming iterators and `mem::take` retain their move boundaries.
+- Template set/map membership uses V maps, with sorted keys preserving the Rust
+  `BTreeSet`/`BTreeMap` iteration and error-selection order.
+- UTF-8 validation and non-dropping `mem::take` are translated from Rust 1.95.0,
+  matching the source workspace's toolchain. Their upstream commit is
+  `59807616e1fa2540724bfbac14d7976d7e4a3860`; the relevant functions come from
+  `library/core/src/str/{validations.rs,error.rs}` and `library/core/src/mem/mod.rs`.
+  The validator selects the source's existing bytewise fallback. The Rust MIT
+  license is included as `codex_utils_stream_parser/LICENSE-RUST-MIT`.
+- Output serializers and decoders explicitly implement the source serde attributes.
+  Their visitor behavior follows the pinned Serde 1.0.228 and Serde JSON 1.0.149
+  sources, including nested duplicate-map rejection, optional image-detail
+  defaults, and the distinction between direct and buffered enum identifiers.
+  The existing shared JSON parser's diagnostic limitations listed below still apply.
+
+This continuation adds no new dependency stubs or command-line behavior. The root
+import inventory includes the new modules, and the existing CI ownership loop
+includes their test entries.
+
 ## V adaptations and dependency boundaries
 
 - Rust borrowed string/path slices return owned V values where V cannot express
@@ -140,9 +192,31 @@ that is also the contract of the corresponding Rust helpers.
   must translate that error at its boundary; an arbitrary numeric code is not
   treated as proof of an interrupted I/O operation.
 
-## Validation
+## Streaming, output, and template validation
 
-Results for this batch on Linux with the pinned V compiler:
+Results for this continuation on Linux x86-64 with the pinned V compiler:
+
+| Gate | Result |
+| --- | --- |
+| Plain `v .`, followed by a second `v .` | Passed |
+| Help/version execution | Passed |
+| Full `v test .` | 173 test entries passed; 1 Windows-only entry skipped; 174 total |
+| Root `-ownership`, and `-ownership -d ownership -gc none` builds | Passed |
+| New direct test entries with `-ownership -d ownership -gc none` | All 14 passed with no runtime memory diagnostics |
+| Source-test inventory | All 66 original tests retained; 17 additional ownership/serde mapping checks |
+| Repository formatting and diff whitespace checks | Passed |
+
+The 14 new entries comprise 7 stream-parser entries, 2 output-truncation entries,
+2 template entries, and 3 protocol-output entries. Runtime checks include repeated
+calls with heap-owned borrowed inputs, retained extracted values, mutable output
+views, non-defaultable generic tags, and source serde edge cases. A writable
+`TMPDIR` is required when the execution environment restricts its default temporary
+directory; tests materialize the panic fixture there and remove it afterward.
+
+## Foundation validation
+
+Results recorded for the foundation changes squash-merged as `7329f3e`, on Linux
+with the pinned V compiler:
 
 | Gate | Result |
 | --- | --- |
