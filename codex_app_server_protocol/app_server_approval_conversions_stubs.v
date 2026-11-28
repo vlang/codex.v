@@ -192,9 +192,14 @@ pub fn AdditionalFileSystemPermissions.from_core(value models.FileSystemPermissi
 				access: .write
 			}
 		}
+		// Materialize options before the aggregate so each array transfers ownership once.
+		mut optional_read := ?[]codex_utils_path_uri.LegacyAppPathString(none)
+		mut optional_write := ?[]codex_utils_path_uri.LegacyAppPathString(none)
+		if read.len > 0 { optional_read = read }
+		if write.len > 0 { optional_write = write }
 		return AdditionalFileSystemPermissions{
-			read:                if read.len > 0 { read } else { none }
-			write:               if write.len > 0 { write } else { none }
+			read:                optional_read
+			write:               optional_write
 			glob_scan_max_depth: none
 			entries:             entries
 		}
@@ -233,9 +238,13 @@ pub fn AdditionalFileSystemPermissions.from_core(value models.FileSystemPermissi
 	for entry in value.entries {
 		entries << FileSystemSandboxEntry.from_core(entry)
 	}
+	mut optional_read := ?[]codex_utils_path_uri.LegacyAppPathString(none)
+	mut optional_write := ?[]codex_utils_path_uri.LegacyAppPathString(none)
+	if legacy_compatible && read.len > 0 { optional_read = read }
+	if legacy_compatible && write.len > 0 { optional_write = write }
 	return AdditionalFileSystemPermissions{
-		read:                if legacy_compatible && read.len > 0 { read } else { none }
-		write:               if legacy_compatible && write.len > 0 { write } else { none }
+		read:                optional_read
+		write:               optional_write
 		glob_scan_max_depth: value.glob_scan_max_depth
 		entries:             entries
 	}

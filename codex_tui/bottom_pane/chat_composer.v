@@ -3560,7 +3560,9 @@ fn (composer &ChatComposer) mention_items() []MentionItem {
 			}
 		}
 	}
-	return mentions
+	// Use a fresh return binding so V's ownership checker counts the array transfer once.
+	result := mentions
+	return result
 }
 
 fn ChatComposer.connector_brief_description(connector &codex_connectors.AppInfo) string {

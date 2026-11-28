@@ -4,9 +4,8 @@ import serde_json
 import codex_app_server_protocol as api
 import codex_protocol
 import codex_thread_store as store
-import json
+import json2
 import os
-import x.json2
 
 fn fixture_terminal(process_id &string) api.ThreadBackgroundTerminal {
 	cwd := $if windows { r'C:\tmp' } $else { '/tmp' }
@@ -629,9 +628,8 @@ struct TestRolloutMetaLine {
 }
 
 fn write_rollout_fixture(path &string, line TestRolloutMetaLine) ! {
-	// V3's ownership checker currently miscompiles json2's concrete struct encode count pass.
-	// Keep json2 decoding, but use stable `json.encode` for this narrow test-fixture adaptation.
-	os.write_file(*path, json.encode(&line) + '\n')!
+	// Preserve the legacy fixture encoding options with the current JSON API.
+	os.write_file(*path, json2.encode(&line, escape_unicode: true, time_as_unix: true) + '\n')!
 }
 
 fn read_rollout_fixture(path &string) !TestRolloutMetaLine {

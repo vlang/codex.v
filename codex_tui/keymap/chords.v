@@ -230,7 +230,9 @@ pub fn RuntimeChordKeymap.from_config(resolved_keymap &types.TuiKeymap) !Runtime
 			spec:   'g g'
 		}
 	}
-	return keymap_chords
+	// A fresh return binding keeps ownership checking from transferring indexed fields twice.
+	result := keymap_chords
+	return result
 }
 
 // Rust returns a borrowed string slice; V returns an owned copy because it has no borrowed-slice

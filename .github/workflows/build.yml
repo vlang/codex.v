@@ -1,0 +1,53 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VJOBS: 2
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: vlang/setup-v@v1.7
+        with:
+          version: da44f8514f2b787d88c9b6b569e21eae933c3b24
+      - name: Check formatting
+        run: v fmt -verify .
+      - name: Build and rebuild from the root
+        run: |
+          v .
+          v .
+          ./codex.v --help
+          ./codex.v --version
+      - name: Test the entry point and affected modules
+        run: |
+          for module in \
+            cmd/codex \
+            codex_app_server/request_processors \
+            codex_tui/app_server_approval_conversions \
+            codex_tui/bottom_pane \
+            codex_tui/collaboration_modes \
+            codex_tui/keymap \
+            codex_tui/status \
+            codex_tui/tui/input_boundary
+          do
+            v test "$module"
+          done
+      - name: Check ownership
+        run: |
+          v -ownership -o "$RUNNER_TEMP/codex-ownership" .
+          v -ownership -d ownership -skip-running -o "$RUNNER_TEMP/codex-cli-tests" cmd/codex/main_test.v
+          "$RUNNER_TEMP/codex-cli-tests"
+          v -ownership -d ownership -skip-running -o "$RUNNER_TEMP/codex-status-tests" codex_tui/status/thread_usage_test.v
+          "$RUNNER_TEMP/codex-status-tests"
+          v -ownership -d ownership -skip-running -o "$RUNNER_TEMP/codex-input-tests" codex_tui/tui/input_boundary/input_boundary_test.v
+          "$RUNNER_TEMP/codex-input-tests"
