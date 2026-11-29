@@ -211,6 +211,9 @@ pub fn (mut value Url) set_query(query BorrowedString) {
 	} else {
 		''.clone()
 	}
+	if !query.has_value && !value.has_fragment {
+		value.strip_trailing_spaces_from_opaque_path()
+	}
 }
 
 // STUB: url::Url::set_fragment stores the owned encoding of the borrowed component.

@@ -5688,7 +5688,11 @@ fn decode_state_db_session_source(source &string) codex_protocol.SessionSource {
 				}
 				depth:            decoded.sub_agent.thread_spawn.depth
 				agent_path:       if value := decoded.sub_agent.thread_spawn.agent_path {
-					codex_protocol.AgentPath{ value: value.clone() }
+					// AgentPath's serde(try_from = String) validation belongs to the
+					// enclosing SessionSource decode. Its source fallback is Unknown.
+					codex_protocol.AgentPath.try_from_str(&value) or {
+						return codex_protocol.SessionSource{ source_kind: .unknown }
+					}
 				} else {
 					none
 				}

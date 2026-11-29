@@ -43,7 +43,7 @@ pub fn clone_session_source(source &SessionSource) SessionSource {
 				}
 				depth:            subagent.depth
 				agent_path:       if path := subagent.agent_path {
-					AgentPath{ value: path.value.clone() }
+					path.clone()
 				} else {
 					none
 				}

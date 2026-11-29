@@ -219,6 +219,91 @@ sanity tests, Big32x40 bit lengths, and powers of ten. Together with the 19 Code
 tests, this is 28 original test functions/groups. Seventeen additional checks
 exercise the explicit V ownership and representation mappings.
 
+## Login redirects, agent paths, metadata, and JSON-to-TOML conversion
+
+After PR #3 was squash-merged as `3336378`, this continuation translates six
+complete files from the same pinned Codex snapshot: 649 Rust lines, including
+all 15 original tests. The `DEFAULT_ISSUER` constant needed by the login file is
+also translated from `login/src/server.rs`; the server itself is not completed.
+
+| Rust source, relative to `codex-rs/` | V owner | Original tests retained |
+| --- | --- | ---: |
+| `login/src/{success_page.rs,success_page_tests.rs}` | `codex_login` | 4 |
+| `protocol/src/agent_path.rs` | `codex_protocol.agent_path`, re-exported as `codex_protocol.AgentPath` | 5 |
+| `protocol/src/response_usage.rs` | `codex_protocol.response_usage`, re-exported as `codex_protocol.ResponseUsageMetadata` | 0 |
+| `utils/redacted-string/src/lib.rs` | `codex_utils_redacted_string` | 0 |
+| `utils/json-to-toml/src/lib.rs` | `codex_utils_json_to_toml` | 6 |
+
+Login redirects retain local versus hosted selection, onboarding/organization
+setup fallback, issuer-specific platform URLs, optional streamlined-login
+parameters, JWT claim extraction, and diagnostic branches. Hosted redirects
+replace the existing query and retain the fragment. Local redirect parameters
+use the source's percent encoding; hosted query pairs use the separate form
+encoding rules. JWT payload bytes receive the UTF-8 validation required by
+Serde JSON's `from_slice` boundary.
+
+Agent paths now enforce the full `/root` hierarchy, reserved names, allowed
+characters, relative resolution, and the special `/morpheus` path. The owned
+string is private to its source module. Constructors, conversions, comparisons,
+hash/debug dispatch, and string serialization are explicit. Existing protocol
+callers use the translated constructor/clone operations, and the inter-agent
+message encoder now emits string paths. Invalid paths in state-db session
+sources follow the source's `Unknown` deserialization fallback.
+The public V alias forwards Display explicitly to preserve plain paths in
+existing message envelopes instead of V's default alias-type wrapper.
+The selected `protocol.rs::SessionSource::get_agent_path` method now retains its
+source variant match and clones the optional path at the owned-return boundary.
+
+Response usage preserves its two optional fields, including the distinction
+between absent metadata and a present JSON null value in memory. Its concrete
+codec follows Serde's map/sequence, duplicate-field, default, and recursion-depth
+rules. Redacted strings preserve owned conversion and mutable dereference,
+transparent string serialization, and `<redacted>` debug output, including V's
+nested debug formatting. Schema and TypeScript annotations are recorded beside
+the declarations; their generator runtimes remain untranslated.
+
+The JSON-to-TOML converter consumes every JSON variant and preserves the source
+integer/float/string fallback order. V's `toml.Any` supplies the native TOML
+representation. The pinned workspace enables `preserve_order` for both JSON and
+TOML, so object conversion retains insertion order. Owned array elements and
+map values move into their converted representation through consuming iterators.
+V's native map insertion copies string keys into its own storage; that allocation
+is a representation adaptation to Rust's consumed table keys.
+
+Required dependency translations and language mappings are scoped explicitly:
+
+- URL clone/query access, query parsing/serialization, and opaque-path space
+  cleanup follow `url` 2.5.8, `form_urlencoded` 1.2.2, and `percent-encoding`
+  2.3.2 from rust-url commit `d6ea13c5f8e7e6e627f6390161b3e185bda5e5ce`.
+  `urlencoding::encode` follows version 2.1.3, whose crate checksum is
+  `daf8dba3b7eb870caf1ddeed7bc9d2a049f3cfdfae7cb521b087cc33ae4c49da`.
+  These operations reuse the existing component-based URL representation;
+  they do not replace its remaining parser boundaries.
+- Serde-derived operations follow Serde 1.0.228. Consuming JSON variants, Number
+  accessors/conversions, and map iteration follow Serde JSON 1.0.149. The
+  workspace enables `arbitrary_precision`, but the existing shared JSON parser
+  still normalizes bounded numeric input. The converter supports the source's
+  complete number fallback through the translated Number representation;
+  replacing that shared parser remains separate work. For example, that parser
+  still rejects `1e1000` before conversion and normalizes textual `-0` to a
+  floating negative zero, whereas the arbitrary-precision source accepts the
+  former and parses the latter as integer zero. This batch does not establish
+  end-to-end arbitrary-precision JSON parsing.
+- Decimal-to-f64 conversion maps Rust's numeric parser to the native C conversion
+  primitive for JSON-number strings, with complete-consumption and finite-result
+  checks. It assumes the runtime's unchanged C numeric locale and nearest-even
+  rounding environment; this repository does not change either. The source's
+  hidden unchecked Number constructor retains its JSON-number precondition.
+- The three new wrapper codecs expose error-capable `deserialize_json` methods.
+  Their `to_json` adapters preserve encoding inside existing V parent structs.
+  V's generic `ValueDecoder` cannot return validation errors, so it is not used
+  as a substitute for these typed decoders. General derived parent decoding
+  remains a separate dependency boundary.
+
+This batch adds no dependency stubs or root command-line behavior. New modules
+are included in the root build. Original source tests and focused checks of
+the V ownership, codec, iterator, and numeric mappings are registered in CI.
+
 ## V adaptations and dependency boundaries
 
 - Rust borrowed string/path slices return owned V values where V cannot express
