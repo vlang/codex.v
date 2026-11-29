@@ -153,6 +153,72 @@ This continuation adds no new dependency stubs or command-line behavior. The roo
 import inventory includes the new modules, and the existing CI ownership loop
 includes their test entries.
 
+## CLI hints, tool names, elapsed time, and authentication helpers
+
+After PR #2 was squash-merged as `6dcda2f`, the next translation continues from
+the same pinned Codex snapshot. The following eight complete Rust files total
+455 lines, including 19 original tests.
+
+| Rust source, relative to `codex-rs/` | V owner | Original tests retained |
+| --- | --- | ---: |
+| `utils/cli/src/format_env_display.rs` | `codex_utils_cli` | 4 |
+| `utils/cli/src/resume_command.rs` | `codex_utils_cli` | 7 |
+| `utils/elapsed/src/lib.rs` | `codex_utils_elapsed` | 4 |
+| `protocol/src/tool_name.rs` | `codex_protocol.tool_name` | 0 |
+| `login/src/auth/{access_token.rs,access_token_tests.rs}` | `codex_login.auth` | 1 |
+| `login/src/auth/util.rs` | `codex_login.auth` | 2 |
+| `http-client/src/chatgpt_hosts.rs` | `codex_http_client` | 1 |
+
+The selected `shell-command/src/parse_command.rs::shlex_join` wrapper is also
+translated. The rest of that command parser remains outside this batch.
+
+The CLI helpers retain sorted environment keys, masked values, source ordering
+for inherited variables, resume-target selection, shell quoting, and leading-dash
+handling. Tool names preserve the split namespace, consuming default-namespace
+operation, concatenated display, tuple comparison order, and Serde field rules.
+Authentication helpers retain the literal `at-` classification and borrowed
+token payload, nested error-message extraction, and raw/empty response fallbacks.
+The HTTP host helper uses the exact source allowlist and suffix comparisons.
+
+Two standard/dependency operations require direct upstream translations:
+
+- Shell quoting comes from `shlex` 1.3.0, commit
+  `4a0724b0b62ef715467875b040a890ce75a8a829`, using the quoting declarations in
+  `src/lib.rs` and `src/bytes.rs`. The translation includes the configurable
+  quoter, error type, strategy selection, quote/join entry points, original
+  quoting tests, fixture, warnings, and licenses. It replaces the older narrow
+  quoter adapter. The existing lexer adapter is unchanged.
+- Exact fixed decimal formatting comes from Rust 1.95.0, commit
+  `59807616e1fa2540724bfbac14d7976d7e4a3860`. V's usual fixed formatter rounds
+  halfway values differently, so elapsed-time formatting uses Rust's Dragon
+  exact-formatting path, its fixed-array integer operations, float decoding,
+  decimal scaling, rounding, and output assembly. The upstream MIT license is
+  included. The source duration's full-width millisecond cast is preserved.
+  Dragon's exact algorithm is invoked directly; the Grisu optimization and
+  shortest/exponential formatting are not part of this dependency translation.
+
+V mappings keep borrowed names, environment maps, and token payloads tied to
+their owners. A borrowed thread-ID view preserves Rust's Copy behavior while
+the existing V dependency still stores IDs as strings. V's map key collection
+temporarily owns keys where Rust collects borrowed key/value pairs; sorting
+and displayed output remain the same. ToolName's derived Hash and Debug operations
+retain their source dispatch through caller-supplied generic hashers/formatters;
+the runtime JSON
+codec is concrete and preserves duplicate fields, null/absent namespaces, and
+object/sequence decoding. These mappings do not provide the repository's missing
+general trait, schema, or TypeScript generators. The error-message helper reuses
+the existing JSON parser and tracing subscriber boundaries described below.
+
+This batch adds no dependency stubs or new root command-line behavior. Its
+modules are included in the root build and its test entries in ownership CI.
+
+The dependency tests retain five original shlex quoting tests with all 25
+fixture cases, and four Rust standard-library test groups. Those groups include
+133 fixed-format assertions, all 13 base and 44 stress cases from exact-float
+sanity tests, Big32x40 bit lengths, and powers of ten. Together with the 19 Codex
+tests, this is 28 original test functions/groups. Seventeen additional checks
+exercise the explicit V ownership and representation mappings.
+
 ## V adaptations and dependency boundaries
 
 - Rust borrowed string/path slices return owned V values where V cannot express
@@ -191,6 +257,27 @@ includes their test entries.
   `interrupted` kind. A writer that erases OS provenance into a generic V error
   must translate that error at its boundary; an arbitrary numeric code is not
   treated as proof of an interrupted I/O operation.
+
+## CLI, protocol, and authentication helper validation
+
+Results for this continuation on Linux x86-64 with the unmodified pinned V
+compiler:
+
+| Gate | Result |
+| --- | --- |
+| Plain `v .`, followed by a second `v .` | Passed |
+| Help/version execution | Passed |
+| Full `v test .` | 189 test entries passed; 1 Windows-only entry skipped; 190 total |
+| Root `-ownership`, and `-ownership -d ownership -gc none` builds | Passed |
+| New direct test entries with `-ownership -d ownership -gc none` | All 16 passed with no runtime memory diagnostics |
+| Source-test inventory | 19 Codex tests, 5 shlex tests, and 4 Rust standard-library groups retained; 17 additional ownership/representation checks |
+| Repository formatting and diff whitespace checks | Passed |
+
+The 16 entries comprise 3 CLI entries, 5 elapsed/decimal-formatter entries,
+2 tool-name entries, 3 authentication-helper entries, 1 HTTP-host entry, and
+2 quoting entries. Tests include reusable heap-owned arguments, typed error
+handling, all ASCII quote-mask bits, invalid UTF-8 byte quoting, namespace
+serialization/ordering, full-width duration casts, and exact decimal rounding.
 
 ## Streaming, output, and template validation
 
