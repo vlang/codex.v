@@ -22,30 +22,27 @@ pub:
 
 fn maybe_expand_home_directory(path &std_path.Path) string {
 	bytes := path.to_path_buf()
-	if utf8.validate(bytes.str, bytes.len) && bytes.starts_with('~') {
-		home := absolute_path_home() or { dirs.home_dir() or { return bytes } }
-		rest := bytes[1..]
-		if rest.len == 0 { return home }
-		if rest.starts_with('/') {
-			child := rest.trim_left('/')
-			home_path := std_path.Path.new(&home)
-			child_path := std_path.Path.new(&child)
-			joined := home_path.join_path(&child_path)
-			view := joined.as_path()
-			return view.to_path_buf()
-		}
+	if !utf8.validate(bytes.str, bytes.len) || !bytes.starts_with('~') { return bytes }
+	home := absolute_path_home() or { dirs.home_dir() or { return bytes } }
+	rest := bytes[1..]
+	if rest.len == 0 { return home }
+	child := if rest.starts_with('/') {
+		rest.trim_left('/')
+	} else {
 		$if windows {
 			if rest.starts_with('\\') {
-				child := rest.trim_left('\\')
-				home_path := std_path.Path.new(&home)
-				child_path := std_path.Path.new(&child)
-				joined := home_path.join_path(&child_path)
-				view := joined.as_path()
-				return view.to_path_buf()
+				rest.trim_left('\\')
+			} else {
+				return bytes
 			}
+		} $else {
+			return bytes
 		}
 	}
-	return bytes
+	// The native-byte join moves Rust's owned PathBuf result. Keeping this
+	// return at function scope avoids V's duplicate branch-return cleanup.
+	home_path := std_path.Path.new(&home)
+	return home_path.join(&child)
 }
 
 pub fn AbsolutePathBuf.resolve_path_against_base(path &std_path.Path, base &std_path.Path) AbsolutePathBuf {
