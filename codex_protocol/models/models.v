@@ -30,7 +30,7 @@ pub:
 	text string
 }
 
-// STUB: Image detail preference.
+// protocol/src/models.rs::ImageDetail; serde wire names are lowercase.
 pub enum ImageDetail {
 	auto
 	low

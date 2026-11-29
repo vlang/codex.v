@@ -2,12 +2,6 @@ module dynamic_tools
 
 import x.json2
 
-// STUB: Dynamic tool output content item.
-pub struct DynamicToolCallOutputContentItem {
-pub:
-	text string
-}
-
 // STUB: Dynamic tool request.
 pub struct DynamicToolCallRequest {
 pub:

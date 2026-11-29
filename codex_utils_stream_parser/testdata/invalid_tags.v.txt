@@ -1,0 +1,12 @@
+module main
+
+import os
+import codex_utils_stream_parser as parser
+
+fn main() {
+	if os.args[1] == 'open' {
+		_ := parser.InlineHiddenTagParser.new([parser.InlineTagSpec[int]{ tag: 0, open: '', close: '</a>' }])
+	} else {
+		_ := parser.InlineHiddenTagParser.new([parser.InlineTagSpec[int]{ tag: 0, open: '<a>', close: '' }])
+	}
+}
