@@ -641,13 +641,13 @@ pub fn (store &ThreadStore) archive_threads(thread_ids []codex_protocol.ThreadId
 // STUB: codex-thread-store reads a project and preserves missing versus typed failure outcomes.
 pub fn (store &ThreadStore) read_project(project_id string) ProjectReadResult {
 	_ = store
+	_ = project_id
 	return ProjectReadResult{
 		is_error:    true
 		error_value: ThreadStoreError{
 			kind:      .internal
 			message:   'read project requires codex-thread-store'
 			operation: 'read_project'
-			thread_id: codex_protocol.ThreadId{ value: project_id }
 		}
 	}
 }

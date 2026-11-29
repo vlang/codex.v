@@ -113,3 +113,94 @@ fn test_quote_error_traits_and_quoter_debug_keep_source_operations() ! {
 		assert err.msg() == 'formatter failed'
 	}
 }
+
+fn test_lexers_retain_heap_string_and_byte_owners() {
+	input := shlex_owned_fixture("first 'two words'\\\n tail")
+	bytes := input.bytes()
+	for _ in 0 .. 3 {
+		mut lexer := Shlex.new(&input)
+		mut words := []string{}
+		for {
+			word := lexer.next() or { break }
+			words << word
+		}
+		assert words == ['first', 'two words', 'tail']
+		assert !lexer.had_error
+		assert lexer.line_no == 2
+		assert split(&input) or { panic('valid split') } == words
+
+		mut byte_lexer := ByteShlex.new(&bytes)
+		mut byte_words := [][]u8{}
+		for {
+			word := byte_lexer.next() or { break }
+			byte_words << word
+		}
+		assert byte_words == ['first'.bytes(), 'two words'.bytes(), 'tail'.bytes()]
+		assert !byte_lexer.had_error
+		assert byte_lexer.line_no == 2
+		assert split_bytes(&bytes) or { panic('valid byte split') } == byte_words
+	}
+	assert input == "first 'two words'\\\n tail"
+	assert bytes == "first 'two words'\\\n tail".bytes()
+}
+
+fn test_lexer_error_state_discards_only_the_unfinished_token() {
+	input := shlex_owned_fixture('kept "unfinished\n')
+	mut lexer := Shlex.new(&input)
+	assert lexer.next() or { panic('first token') } == 'kept'
+	assert !lexer.had_error
+	// DerefMut in the source exposes the byte iterator's public fields.
+	lexer.line_no = 41
+	if _ := lexer.next() {
+		assert false, 'an unfinished token must be discarded'
+	}
+	assert lexer.had_error
+	assert lexer.line_no == 42
+	if _ := lexer.next() {
+		assert false, 'the erroneous iterator is exhausted'
+	}
+	assert lexer.had_error
+	assert lexer.line_no == 42
+	lexer.had_error = false
+	assert !lexer.had_error
+
+	bytes := input.bytes()
+	mut byte_lexer := ByteShlex.new(&bytes)
+	assert byte_lexer.next() or { panic('first byte token') } == 'kept'.bytes()
+	if _ := byte_lexer.next() {
+		assert false, 'an unfinished byte token must be discarded'
+	}
+	assert byte_lexer.had_error
+	assert byte_lexer.line_no == 2
+	if _ := split(&input) {
+		assert false, 'split discards all words when its lexer had an error'
+	}
+	if _ := split_bytes(&bytes) {
+		assert false, 'byte split discards all words when its lexer had an error'
+	}
+	assert input == 'kept "unfinished\n'
+}
+
+fn test_lexer_double_quotes_keep_source_escape_branches() {
+	input := shlex_owned_fixture('"\\\$ \\` \\" \\\\ \\x\\\n"')
+	assert split(&input) or { panic('double quote escapes') } == ['\$ ` " \\ \\x']
+	bytes := input.bytes()
+	assert split_bytes(&bytes) or { panic('double quote byte escapes') } == ['\$ ` " \\ \\x'.bytes()]
+	assert input == '"\\\$ \\` \\" \\\\ \\x\\\n"'
+}
+
+fn test_lexer_empty_words_nul_comments_and_newline_continuation() {
+	input := shlex_owned_fixture(' \n#comment\n\'\' "" \r\0x \\\n')
+	mut lexer := Shlex.new(&input)
+	mut words := []string{}
+	for {
+		word := lexer.next() or { break }
+		words << word
+	}
+	assert words == ['', '', '\r\0x', '']
+	assert lexer.line_no == 4
+	assert !lexer.had_error
+	assert input == ' \n#comment\n\'\' "" \r\0x \\\n'
+	empty := shlex_owned_fixture('')
+	assert split(&empty) or { panic('empty input is valid') } == []string{}
+}

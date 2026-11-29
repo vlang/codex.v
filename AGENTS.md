@@ -25,9 +25,10 @@ checker (`v -ownership`).
 5. Preserve behavior, visibility, defaults, validation, serialization names, error paths, ordering,
    and side effects. Use explicit V tagged representations when a Rust enum's payload variants do
    not map cleanly to a V sum type. Do not silently omit fields or branches.
-6. Translate tests from the source file. Tests that require an untranslated runtime may use the
-   smallest faithful stub boundary, but pure state transitions, parsing, formatting, validation,
-   and serialization must remain executable tests.
+6. Translate tests from the source file. Translate the dependencies required to execute them;
+   do not introduce runtime stubs, fabricated results, or replacement algorithms. Upstream test
+   doubles may be translated with their actual setup and behavior. Pure state transitions,
+   parsing, formatting, validation, and serialization must remain executable tests.
    Preserve each test's actual setup and assertions. Do not keep only the Rust test names while
    routing them through a generic smoke test or through behavior selected from the test-name text.
    Shared test helpers are appropriate only when the source tests genuinely share that behavior.
@@ -58,30 +59,28 @@ checker (`v -ownership`).
   borrowed APIs more than once, and use the owner afterward. A normal build and an ownership build
   must both compile.
 
-## Untranslated dependencies and stubs
+## Untranslated dependencies
 
 - Translate calls to declarations from other Rust modules using their eventual V module path.
 - Before declaring a dependency type, search the V tree for its translated owner and reuse that
   type. Do not serialize a translated enum or struct into a string merely to simplify a stub.
-- If the dependency has not been translated, create the smallest compiling declaration in the
-  corresponding V submodule. Every stub declaration and stub function must have a leading
-  `// STUB:` comment explaining its eventual source owner or missing behavior.
-- A stub must preserve the real call signature, ownership direction, result/error shape, and fields
-  observed by the translated file. It must not pretend to implement behavior it cannot provide.
+- Do not add new stubs. Read and translate the required dependency declarations and behavior from
+  the pinned Rust sources, including their errors, ownership, and tests. Complete the dependency
+  surface needed by the target before describing that target as complete.
+- Existing `// STUB:` markers identify unfinished work. Remove a marker only after translating
+  and validating its missing behavior; renaming files or deleting labels is not implementation.
+- Keep remaining limitations explicit. A successful build does not make an existing placeholder
+  a completed translation, and a partial dependency translation does not complete its whole crate.
 - Keep the target file calling the dependency's eventual public API. Do not replace an untranslated
-  method chain with reads or writes to public fields added only for a test double. If executable
-  tests need an in-memory implementation, put that behavior behind the source-shaped stub API.
+  method chain with reads or writes to public fields added only for a test double.
 - Preserve builder operations, query text, bind order, pagination calls, and transaction boundaries
-  at the target call site. A stub may emulate their result, but the translated function must still
-  expose the same dependency calls and ordering as the Rust source.
+  at the target call site and in the translated implementation.
 - Do not collapse unrelated dependency calls into a universal operation-name/string-payload shim.
   Create typed declarations for the individual dependency APIs so later translations can replace
   them without changing the target file's call sites.
-- Search the V tree before adding a stub. Reuse compatible existing types and functions. When
-  parallel translations need the same dependency module, use target-specific stub filenames and
+- Search the V tree before translating a dependency. Reuse compatible existing types and
+  functions, and complete their source owner when needed. Coordinate shared-module edits to
   avoid redefining a symbol already present elsewhere in that module.
-- Never mark code originating in the requested target file as `// STUB:`. Stubs are only for
-  untranslated external modules.
 
 ## Validation and handoff
 
@@ -102,8 +101,8 @@ checker (`v -ownership`).
 
 - Assign one requested Rust file and its matching V module to one agent. Agents must not edit the
   same target implementation file.
-- Put shared-module dependency shims in target-specific files such as
-  `codex_core/<target>_stubs.v`; search the whole module first to prevent duplicate declarations.
-- After parallel work completes, the integrating agent resolves duplicate stubs, runs every module
+- Assign shared dependency owners explicitly; search the whole module first to prevent duplicate
+  declarations. Parallel work must follow the same rule against adding stubs.
+- After parallel work completes, the integrating agent resolves duplicate declarations, runs every module
   test independently, then runs repository-wide formatting and ownership compilation. A module is
   not accepted merely because another parallel module compiles.

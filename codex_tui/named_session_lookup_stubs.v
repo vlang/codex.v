@@ -34,7 +34,7 @@ pub fn (mut session AppServerSession) thread_read(id codex_protocol.ThreadId, in
 		return session.session_start_thread_read(id, include_turns)
 	}
 	request_id := session.next_request_id()
-	response := session.handle.request_typed[api.ThreadReadResponse](api.ClientRequestThreadRead{ request_id: request_id, params: api.ThreadReadParams{ thread_id: id.value, include_turns: include_turns } }) or { return eyre.wrap_err(err, 'thread/read failed during TUI session lookup') }
+	response := session.handle.request_typed[api.ThreadReadResponse](api.ClientRequestThreadRead{ request_id: request_id, params: api.ThreadReadParams{ thread_id: id.str(), include_turns: include_turns } }) or { return eyre.wrap_err(err, 'thread/read failed during TUI session lookup') }
 	return response.thread
 }
 

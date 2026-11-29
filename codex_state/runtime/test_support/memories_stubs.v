@@ -16,7 +16,7 @@ pub fn unique_temp_dir() string {
 // canonical fixture.
 pub fn test_thread_metadata(codex_home &string, thread_id codex_protocol.ThreadId, cwd string) model.ThreadMetadata {
 	now := time.unix(1_700_000_000)
-	rollout_path := os.join_path(*codex_home, 'rollout-${thread_id.value}.jsonl')
+	rollout_path := os.join_path(*codex_home, 'rollout-${thread_id.str()}.jsonl')
 	return model.ThreadMetadata{
 		id:                 thread_id
 		rollout_path:       rollout_path

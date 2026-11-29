@@ -101,7 +101,7 @@ fn test_uuid_fastpath_preserves_payload_request_ids_responses_and_heap_owners() 
 	home_path := std_path.Path.new(&home_owner)
 	first_id, first_response := run_session_queue_action_with_app_server(mut session, &home_path, &target, &message, &client_message_id) or { panic(err.msg()) }
 	second_id, second_response := run_session_queue_action_with_app_server(mut session, &home_path, &target, &message, &client_message_id) or { panic(err.msg()) }
-	assert first_id.value == 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'
+	assert first_id.str() == 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'
 	assert second_id == first_id
 	assert first_response == expected_first
 	assert second_response == expected_second
@@ -134,7 +134,7 @@ fn test_label_lookup_checks_active_noninteractive_and_atlas_filters_without_prov
 	message := 'next step'
 	client_message_id := 'atlas-message'
 	resolved_id, queued := run_session_queue_action_with_app_server(mut session, &home_path, &label, &message, &client_message_id) or { panic(err.msg()) }
-	assert resolved_id.value == id
+	assert resolved_id.str() == id
 	assert queued.queued_submission.id == 'atlas-queued'
 	requests := handle.named_session_fixture_requests()
 	assert requests.len == 3
@@ -379,7 +379,8 @@ fn test_invalid_listed_session_id_propagates_context_without_queueing() {
 	} else {
 		assert err.msg() == 'app server returned invalid session id `invalid-id`'
 		cause := eyre.root_cause(&err)
-		assert cause.msg().contains('invalid UUID')
+		// Preserve the original uuid parser cause beneath the contextual message.
+		assert cause.msg() == 'invalid character: expected an optional prefix of `urn:uuid:` followed by [0-9a-fA-F-], found `i` at 1'
 	}
 	assert handle.session_queue_fixture_requests() == []api.ClientRequestThreadQueueAdd{}
 }

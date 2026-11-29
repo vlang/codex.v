@@ -7,7 +7,7 @@ import codex_tui.bottom_pane.prompt_args
 // the V lifetime adaptation for Rust's borrowed `&str` result.
 pub fn prepared_args(prepared_text &string) ?(string, int) {
 	_, prepared_rest, prepared_rest_offset := prompt_args.parse_slash_name(prepared_text) or { return none }
-	// Existing TextElement ranges use V's signed string indices.
+	// The V command parser uses signed string indices at its slice boundary.
 	return prepared_rest, int(prepared_rest_offset)
 }
 
@@ -20,28 +20,22 @@ pub fn args_elements(rest &string, rest_offset int,
 	}
 	mut result := []user_input.TextElement{}
 	for element in *text_elements {
-		if element.byte_range.end <= rest_offset {
+		if element.byte_range.end <= uint(rest_offset) {
 			continue
 		}
-		start := max_int(element.byte_range.start - rest_offset, 0)
-		end := min_int(max_int(element.byte_range.end - rest_offset, 0), rest.len)
-		if start >= rest.len || start >= end {
+		start := if element.byte_range.start > uint(rest_offset) {
+			element.byte_range.start - uint(rest_offset)
+		} else {
+			uint(0)
+		}
+		remaining_end := element.byte_range.end - uint(rest_offset)
+		end := if remaining_end < uint(rest.len) { remaining_end } else { uint(rest.len) }
+		if start >= uint(rest.len) || start >= end {
 			continue
 		}
-		result << user_input.TextElement.new(user_input.ByteRange{
-			start: start
-			end:   end
-		}, element.not_hidden_placeholder_for_conversion_only())
+		result << element.map_range(fn [start, end] (_ user_input.ByteRange) user_input.ByteRange {
+			return user_input.ByteRange{ start: start, end: end }
+		})
 	}
 	return result
-}
-
-// STUB: local saturating-range helper for the untranslated slash-input owner.
-fn min_int(a int, b int) int {
-	return if a < b { a } else { b }
-}
-
-// STUB: local saturating-range helper for the untranslated slash-input owner.
-fn max_int(a int, b int) int {
-	return if a > b { a } else { b }
 }

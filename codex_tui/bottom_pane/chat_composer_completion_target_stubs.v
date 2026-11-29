@@ -28,16 +28,16 @@ fn completion_candidate(textarea &TextArea, start int, end int, anchor int, pref
 	mut has_element_boundary := false
 	clamped_anchor := clamp_int(anchor, start, end)
 	for element in textarea.text_elements() {
-		if !ranges_overlap(start, end, element.byte_range.start, element.byte_range.end) {
+		if !ranges_overlap(start, end, int(element.byte_range.start), int(element.byte_range.end)) {
 			continue
 		}
 		has_element_boundary = true
 		if element.byte_range.end <= clamped_anchor {
-			segment_start = element.byte_range.end
+			segment_start = int(element.byte_range.end)
 			continue
 		}
 		if clamped_anchor <= element.byte_range.start {
-			segment_end = element.byte_range.start
+			segment_end = int(element.byte_range.start)
 		} else {
 			segment_start = clamped_anchor
 			segment_end = clamped_anchor
@@ -210,7 +210,7 @@ fn current_prefixed_token_range_with_dollar_predicate(textarea &TextArea, prefix
 			query := fragment[prefix_text.len..]
 			mut editable := true
 			for element in textarea.text_elements() {
-				if ranges_overlap(fragment_start, cursor, element.byte_range.start, element.byte_range.end) {
+				if ranges_overlap(fragment_start, cursor, int(element.byte_range.start), int(element.byte_range.end)) {
 					editable = false
 					break
 				}

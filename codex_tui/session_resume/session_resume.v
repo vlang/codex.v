@@ -70,8 +70,8 @@ pub fn effective_resume_cwd_mode(configured_mode ?types.ResumeCwdMode, cwd_overr
 
 // Async app-server awaits use the existing synchronous typed transport boundary.
 pub fn read_session_cwd(mut app_server codex_tui.AppServerSession, thread_id codex_protocol.ThreadId) ?std_path.PathBuf {
-	// Rust's UUID-based ThreadId is Copy; this dependency owns a V string.
-	// Retain its display before consuming the request ID so a failure can log it.
+	// ThreadId is an inline Copy UUID. Retain its owned V Display text for
+	// the existing contextual error message.
 	id_display := thread_id.str()
 	listed_thread := app_server.thread_read(thread_id, /*include_turns*/
 		false) or {

@@ -165,6 +165,6 @@ pub fn (sender &OutgoingMessageSender) cancel_requests_for_thread(thread_id code
 	}
 	unsafe {
 		mut state := sender.state
-		state.cancellations << thread_id.value
+		state.cancellations << thread_id.str()
 	}
 }

@@ -119,7 +119,7 @@ pub fn (session &AppServerSession) session_start_fixture_calls() []SessionStartF
 	mut result := []SessionStartFixtureCall{}
 	for index in 0 .. session.session_start_fixture.calls.len {
 		call := &session.session_start_fixture.calls[index]
-		result << SessionStartFixtureCall{ kind: call.kind, thread_id: codex_protocol.ThreadId{ value: call.thread_id.value.clone() }, model_settings: call.model_settings, permission_mode: call.permission_mode, config_home: call.config_home.clone(), config_cwd: call.config_cwd.clone(), local_home: call.local_home.clone(), include_turns: call.include_turns }
+		result << SessionStartFixtureCall{ kind: call.kind, thread_id: call.thread_id.clone(), model_settings: call.model_settings, permission_mode: call.permission_mode, config_home: call.config_home.clone(), config_cwd: call.config_cwd.clone(), local_home: call.local_home.clone(), include_turns: call.include_turns }
 	}
 	return result
 }
@@ -140,7 +140,7 @@ pub fn (mut session AppServerSession) resume_thread(settings &local_settings.Loc
 		return error('untranslated app-server resume transport')
 	}
 	mut fixture := session.session_start_fixture
-	fixture.calls << SessionStartFixtureCall{ kind: .resume, thread_id: codex_protocol.ThreadId{ value: id.value.clone() }, model_settings: mode, config_home: config.codex_home.clone(), config_cwd: config.cwd.clone(), local_home: settings.codex_home.path.clone() }
+	fixture.calls << SessionStartFixtureCall{ kind: .resume, thread_id: id.clone(), model_settings: mode, config_home: config.codex_home.clone(), config_cwd: config.cwd.clone(), local_home: settings.codex_home.path.clone() }
 	overrides := &fixture.overrides
 	if failure := overrides.resume_failure_text() { return error(failure) }
 	loaded := fixture.session_start_load_thread(&id, 'resume')!
@@ -153,12 +153,12 @@ pub fn (mut session AppServerSession) fork_thread_with_permission_mode(settings 
 		return error('untranslated app-server fork transport')
 	}
 	mut fixture := session.session_start_fixture
-	fixture.calls << SessionStartFixtureCall{ kind: .fork, thread_id: codex_protocol.ThreadId{ value: id.value.clone() }, permission_mode: mode, config_home: config.codex_home.clone(), config_cwd: config.cwd.clone(), local_home: settings.codex_home.path.clone() }
+	fixture.calls << SessionStartFixtureCall{ kind: .fork, thread_id: id.clone(), permission_mode: mode, config_home: config.codex_home.clone(), config_cwd: config.cwd.clone(), local_home: settings.codex_home.path.clone() }
 	overrides := &fixture.overrides
 	if failure := overrides.fork_failure_text() { return error(failure) }
 	parent := fixture.session_start_load_thread(&id, 'fork')!
 	fork_id := thread_id.new()
-	loaded := codex_app_server_protocol.Thread{ ...parent, id: fork_id.value, forked_from_id: id.value }
+	loaded := codex_app_server_protocol.Thread{ ...parent, id: fork_id.str(), forked_from_id: id.str() }
 	fixture.threads[loaded.id.clone()] = loaded.clone()
 	return session_start_started_thread(&loaded, &config)
 }
@@ -169,7 +169,7 @@ pub fn (mut session AppServerSession) thread_unarchive(id codex_protocol.ThreadI
 		return error('untranslated app-server unarchive transport')
 	}
 	mut fixture := session.session_start_fixture
-	fixture.calls << SessionStartFixtureCall{ kind: .unarchive, thread_id: codex_protocol.ThreadId{ value: id.value.clone() } }
+	fixture.calls << SessionStartFixtureCall{ kind: .unarchive, thread_id: id.clone() }
 	overrides := &fixture.overrides
 	if failure := overrides.unarchive_failure_text() {
 		return eyre.wrap_err(error(failure), 'failed to unarchive session')
@@ -189,8 +189,8 @@ pub fn (mut session AppServerSession) thread_unarchive(id codex_protocol.ThreadI
 // STUB: picker thread/read returns the real fork-parent relationship from fixture state.
 fn (mut session AppServerSession) session_start_thread_read(id codex_protocol.ThreadId, include_turns bool) !codex_app_server_protocol.Thread {
 	mut fixture := session.session_start_fixture
-	fixture.calls << SessionStartFixtureCall{ kind: .read, thread_id: codex_protocol.ThreadId{ value: id.value.clone() }, include_turns: include_turns }
-	if loaded := fixture.threads[id.value] { return loaded.clone() }
+	fixture.calls << SessionStartFixtureCall{ kind: .read, thread_id: id.clone(), include_turns: include_turns }
+	if loaded := fixture.threads[id.str()] { return loaded.clone() }
 	return fixture.session_start_load_thread(&id, 'read')
 }
 
@@ -210,7 +210,7 @@ fn (fixture &SessionStartFixture) session_start_find_rollout(id &codex_protocol.
 	} else {
 		'sessions'
 	})
-	if !os.is_dir(directory.clone()) { return error('session ${id.value} not found') }
+	if !os.is_dir(directory.clone()) { return error('session ${id.str()} not found') }
 	for path in os.walk_ext(directory, '.jsonl') {
 		contents := os.read_file(path.clone())!
 		lines := contents.split_into_lines()
@@ -222,33 +222,40 @@ fn (fixture &SessionStartFixture) session_start_find_rollout(id &codex_protocol.
 		stored_id := payload.value.get(&id_key)
 		if stored_id.has_value {
 			text := stored_id.value.as_str()
-			if text.has_value && *text.value == id.value { return path }
+			if text.has_value && *text.value == id.str() { return path }
 		}
 	}
-	return error('session ${id.value} not found')
+	return error('session ${id.str()} not found')
 }
 
 // STUB: typed metadata lookup returns source-shaped bootstrap errors and archive guidance.
 fn (fixture &SessionStartFixture) session_start_load_thread(id &codex_protocol.ThreadId, action string) !codex_app_server_protocol.Thread {
 	path := fixture.session_start_find_rollout(id, false) or {
 		if _ := fixture.session_start_find_rollout(id, true) {
-			return error('thread/${action} failed during TUI bootstrap: thread/${action} failed: session ${id.value} is archived. Run `codex unarchive ${id.value}` to unarchive it first. (code -32600)')
+			return error('thread/${action} failed during TUI bootstrap: thread/${action} failed: session ${id.str()} is archived. Run `codex unarchive ${id.str()}` to unarchive it first. (code -32600)')
 		}
-		return error('thread/${action} failed during TUI bootstrap: session ${id.value} not found')
+		return error('thread/${action} failed during TUI bootstrap: session ${id.str()} not found')
 	}
-	return codex_app_server_protocol.Thread{ id: id.value.clone(), session_id: id.value.clone(), path: path, cwd: os.getwd(), history_mode: .legacy }
+	return codex_app_server_protocol.Thread{ id: id.str(), session_id: id.str(), path: path, cwd: os.getwd(), history_mode: .legacy }
 }
 
 // STUB: source started_thread_from_* constructs the canonical session snapshot from typed data.
-fn session_start_started_thread(loaded &codex_app_server_protocol.Thread, config &codex_core.Config) AppServerStartedThread {
+fn session_start_started_thread(loaded &codex_app_server_protocol.Thread, config &codex_core.Config) !AppServerStartedThread {
+	// tui/src/app_server_session.rs::thread_session_state_from_thread_response.
+	parsed_thread_id := codex_protocol.ThreadId.from_string(&loaded.id) or {
+		return error('thread id `${loaded.id}` is invalid: ${err}')
+	}
+	forked_from_id := if parent := loaded.forked_from_id {
+		?codex_protocol.ThreadId(codex_protocol.ThreadId.from_string(&parent) or {
+			return error('forked_from_id is invalid: ${err}')
+		})
+	} else {
+		?codex_protocol.ThreadId(none)
+	}
 	return AppServerStartedThread{
 		session: session_state.ThreadSessionState{
-			thread_id:                codex_protocol.ThreadId{ value: loaded.id.clone() }
-			forked_from_id:           if parent := loaded.forked_from_id {
-				codex_protocol.ThreadId{ value: parent.clone() }
-			} else {
-				none
-			}
+			thread_id:                parsed_thread_id
+			forked_from_id:           forked_from_id
 			model:                    if model := config.model { model.clone() } else { '' }
 			model_provider_id:        config.model_provider_id.clone()
 			approval_policy:          codex_app_server_protocol.AskForApproval{}

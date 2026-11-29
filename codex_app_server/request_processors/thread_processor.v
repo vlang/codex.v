@@ -176,7 +176,7 @@ fn remove_pending_thread_metadata(
 	if id := thread_id {
 		remove_result := thread_store.remove_pending_thread_metadata(id)
 		if remove_result.is_error {
-			message := 'failed to remove staged thread metadata for ${remove_result.error_value.thread_id.value}: ${remove_result.error_value.message}'
+			message := 'failed to remove staged thread metadata for ${remove_result.error_value.thread_id.str()}: ${remove_result.error_value.message}'
 			tracing.warn(&message)
 		}
 	}
@@ -277,10 +277,10 @@ fn trim_rust_whitespace(value &string) string {
 	return runes[start..end].string()
 }
 
-// Rust's UUID-backed ThreadId is Copy. Its temporary V representation owns a string, so copies
-// must be made explicit at the points where Rust performs an implicit Copy.
+// ThreadId now retains Rust's inline Copy UUID representation. This existing
+// helper delegates to the allocation-free source Clone operation.
 fn copy_thread_id(id &codex_protocol.ThreadId) codex_protocol.ThreadId {
-	return codex_protocol.ThreadId{ value: id.value.clone() }
+	return id.clone()
 }
 
 // V uses an explicit tagged struct for Rust's `Option<Option<String>>`.
@@ -599,7 +599,7 @@ fn resume_history_cwd(history &InitialHistory) ?string {
 		for reverse_index in 0 .. history.items.len {
 			item := history.items[history.items.len - 1 - reverse_index]
 			if applied_thread_id := item.thread_settings_thread_id {
-				if applied_thread_id.value == history.conversation_id.value {
+				if applied_thread_id == history.conversation_id {
 					if cwd := item.thread_settings_cwd {
 						return cwd.clone()
 					}
@@ -1142,7 +1142,7 @@ pub fn (processor &ThreadRequestProcessor) conversation_summary(
 
 fn clone_codex_thread(thread_value &CodexThread) CodexThread {
 	return CodexThread{
-		id:                    codex_protocol.ThreadId{ value: thread_value.id.value.clone() }
+		id:                    thread_value.id.clone()
 		config:                clone_config(&thread_value.config)
 		config_snapshot:       clone_config_snapshot(&thread_value.config_snapshot)
 		settings:              thread_value.settings
@@ -1176,7 +1176,7 @@ fn clone_config_snapshot(snapshot &ThreadConfigSnapshot) ThreadConfigSnapshot {
 		ephemeral:                 snapshot.ephemeral
 		history_mode:              snapshot.history_mode
 		parent_thread_id:          if id := snapshot.parent_thread_id {
-			codex_protocol.ThreadId{ value: id.value.clone() }
+			id.clone()
 		} else {
 			none
 		}
@@ -1260,10 +1260,11 @@ fn set_app_server_client_info(
 }
 
 fn (processor &ThreadRequestProcessor) finalize_thread_teardown(teardown_thread_id codex_protocol.ThreadId) {
-	processor.pending_thread_unloads.remove(&teardown_thread_id.value)
+	teardown_id_text := teardown_thread_id.str()
+	processor.pending_thread_unloads.remove(&teardown_id_text)
 	processor.outgoing.cancel_requests_for_thread(copy_thread_id(&teardown_thread_id))
 	processor.thread_state_manager.remove_thread_state(&teardown_thread_id)
-	processor.thread_watch_manager.remove_thread(&teardown_thread_id.value)
+	processor.thread_watch_manager.remove_thread(&teardown_id_text)
 }
 
 fn (processor &ThreadRequestProcessor) thread_unsubscribe_response_inner(
@@ -1303,7 +1304,7 @@ pub fn (processor &ThreadRequestProcessor) prepare_thread_for_removal(
 		match wait_for_thread_shutdown(&removed.value) {
 			.complete {}
 			.submit_failed, .timed_out {
-				message := 'thread ${thread_id.value} shutdown did not complete; proceeding with ${*operation}'
+				message := 'thread ${thread_id.str()} shutdown did not complete; proceeding with ${*operation}'
 				processor.outgoing.log_warning(&message)
 			}
 			else {}
@@ -1423,11 +1424,11 @@ pub fn (processor &ThreadRequestProcessor) clear_all_thread_listeners() {
 pub fn (processor &ThreadRequestProcessor) shutdown_threads() {
 	report := processor.thread_manager.shutdown_all_threads_bounded(10_000)
 	for id in report.submit_failed {
-		message := 'failed to submit Shutdown to thread ${id.value}'
+		message := 'failed to submit Shutdown to thread ${id.str()}'
 		processor.outgoing.log_warning(&message)
 	}
 	for id in report.timed_out {
-		message := 'timed out waiting for thread ${id.value} to shut down'
+		message := 'timed out waiting for thread ${id.str()} to shut down'
 		processor.outgoing.log_warning(&message)
 	}
 }
@@ -1703,9 +1704,7 @@ fn (processor &ThreadRequestProcessor) thread_archive_response(
 	archive_root_id := codex_protocol.thread_id_from_string(&params.thread_id) or {
 		return fail(invalid_request('invalid session id: ${err}'))
 	}
-	subtree_thread_ids := processor.state_db_spawn_subtree_thread_ids(codex_protocol.ThreadId{
-		value: archive_root_id.value.clone()
-	})!
+	subtree_thread_ids := processor.state_db_spawn_subtree_thread_ids(archive_root_id.clone())!
 	mut archive_thread_ids := []codex_protocol.ThreadId{}
 	root_result := processor.thread_store.read_thread(store.StoreReadThreadParams{
 		thread_id:        copy_thread_id(&archive_root_id)
@@ -1739,16 +1738,14 @@ fn (processor &ThreadRequestProcessor) thread_archive_response(
 		return api.ThreadArchiveResponse{}, []string{}
 	}
 	if archive_thread_ids.len > 1 {
-		root_to_archive := codex_protocol.ThreadId{ value: archive_thread_ids[0].value.clone() }
+		root_to_archive := archive_thread_ids[0].clone()
 		mut reversed_descendants := archive_thread_ids[1..].clone()
 		reversed_descendants.reverse_in_place()
 		archive_thread_ids = [root_to_archive]
 		archive_thread_ids << reversed_descendants
 	}
 	// Collaboration may resume an archived descendant without unarchiving it.
-	processor.prepare_thread_for_archive(codex_protocol.ThreadId{
-		value: archive_root_id.value.clone()
-	})!
+	processor.prepare_thread_for_archive(archive_root_id.clone())!
 	for index := subtree_thread_ids.len - 1; index > 0; index-- {
 		processor.prepare_thread_for_archive(copy_thread_id(&subtree_thread_ids[index]))!
 	}
@@ -1850,7 +1847,7 @@ fn (processor &ThreadRequestProcessor) thread_memory_mode_set_response_inner(
 	thread_id := codex_protocol.thread_id_from_string(&params.thread_id) or {
 		return fail(invalid_request('invalid thread id: ${err}'))
 	}
-	// Rust's UUID-backed ThreadId is Copy; preserve that boundary for V's string-backed port.
+	// ThreadId's inline UUID retains the source Copy boundary.
 	update_result := processor.thread_manager.update_thread_metadata(copy_thread_id(&thread_id), store.StoredThreadMetadataUpdatePatch{
 		memory_mode: params.mode
 	}, false)
@@ -2100,7 +2097,7 @@ fn (processor &ThreadRequestProcessor) thread_revert_response(
 	// events before we replace it.
 	listener_result := processor.ensure_conversation_listener(copy_thread_id(&thread_id), request_id.connection_id, false)!
 	if listener_result == .connection_closed {
-		return fail(internal_error('connection closed before thread ${thread_id.value} could be reverted'))
+		return fail(internal_error('connection closed before thread ${thread_id.str()} could be reverted'))
 	}
 	thread_state := processor.thread_state_manager.thread_state(&thread_id)
 	shutdown_drain_rx := thread_state.register_shutdown_drain_waiter()
@@ -2108,11 +2105,11 @@ fn (processor &ThreadRequestProcessor) thread_revert_response(
 		.complete {}
 		.submit_failed {
 			thread_state.take_shutdown_drain_waiter()
-			return fail(internal_error('failed to shut down thread ${thread_id.value} before revert'))
+			return fail(internal_error('failed to shut down thread ${thread_id.str()} before revert'))
 		}
 		.timed_out {
 			thread_state.take_shutdown_drain_waiter()
-			return fail(internal_error('timed out shutting down thread ${thread_id.value} before revert'))
+			return fail(internal_error('timed out shutting down thread ${thread_id.str()} before revert'))
 		}
 		else {}
 	}
@@ -2120,11 +2117,11 @@ fn (processor &ThreadRequestProcessor) thread_revert_response(
 		.complete {}
 		.timed_out {
 			thread_state.take_shutdown_drain_waiter()
-			return fail(internal_error('timed out waiting for thread ${thread_id.value} listener to drain shutdown events'))
+			return fail(internal_error('timed out waiting for thread ${thread_id.str()} listener to drain shutdown events'))
 		}
 		.listener_stopped {
 			thread_state.take_shutdown_drain_waiter()
-			return fail(internal_error('thread ${thread_id.value} listener stopped before draining shutdown events'))
+			return fail(internal_error('thread ${thread_id.str()} listener stopped before draining shutdown events'))
 		}
 	}
 	removed_result := processor.thread_manager.remove_thread(&thread_id)
@@ -2134,7 +2131,7 @@ fn (processor &ThreadRequestProcessor) thread_revert_response(
 	}
 	removed := removed_result.value
 	if !removed.has_value {
-		return fail(internal_error('thread ${thread_id.value} disappeared before revert'))
+		return fail(internal_error('thread ${thread_id.str()} disappeared before revert'))
 	}
 	// Keep thread state and subscriptions across the internal reload. Full teardown would
 	// force clients to call thread/resume after a successful revert.
@@ -2159,7 +2156,8 @@ fn (processor &ThreadRequestProcessor) reload_paginated_thread(
 	app_server_client_name ?string,
 	app_server_client_version ?string
 ) !api.ThreadRevertResponse {
-	stored_thread := processor.read_stored_thread_for_resume(&thread_id.value, none, false)!
+	thread_id_text := thread_id.str()
+	stored_thread := processor.read_stored_thread_for_resume(&thread_id_text, none, false)!
 	thread_history, resume_source_thread := processor.load_resume_initial_history_from_stored_thread(stored_thread)!
 	response_history := clone_initial_history(&thread_history)
 	// V3's ownership pass currently aliases identically named parameters across the spawned
@@ -2170,15 +2168,15 @@ fn (processor &ThreadRequestProcessor) reload_paginated_thread(
 		return fail(internal_error('error reloading thread after revert: ${resume_result.error_value.message}'))
 	}
 	new_thread := resume_result.value
-	if new_thread.thread_id.value != thread_id.value {
-		return fail(internal_error('thread ${thread_id.value} reloaded as ${new_thread.thread_id.value} after revert'))
+	if new_thread.thread_id != thread_id {
+		return fail(internal_error('thread ${thread_id.str()} reloaded as ${new_thread.thread_id.str()} after revert'))
 	}
 	new_thread.thread.restore_thread_settings(runtime_snapshot.settings) or {
 		return fail(internal_error('failed to restore thread settings after revert: ${err}'))
 	}
 	set_app_server_client_info(&new_thread.thread, app_server_client_name, app_server_client_version)!
 	rollout_path := new_thread.session_configured.rollout_path or {
-		return fail(internal_error('rollout path missing after reloading thread ${thread_id.value}'))
+		return fail(internal_error('rollout path missing after reloading thread ${thread_id.str()}'))
 	}
 	// Revert keeps the existing thread state and subscriptions across the internal reload.
 	// Start the replacement listener from that state instead of depending on the requesting
@@ -2535,7 +2533,7 @@ fn (processor &ThreadRequestProcessor) thread_loaded_list_response_inner(
 			return fail(invalid_request('invalid cursor: ${cursor}'))
 		}
 		for index, value in data {
-			if value <= cursor_id.value {
+			if value <= cursor_id.str() {
 				start = index + 1
 			} else {
 				break
@@ -2804,7 +2802,8 @@ fn (processor &ThreadRequestProcessor) thread_turns_list_response_inner(
 	} else {
 		?api.Turn(none)
 	}
-	thread_status := processor.thread_watch_manager.loaded_status_for_thread(&thread_id.value)
+	thread_id_text := thread_id.str()
+	thread_status := processor.thread_watch_manager.loaded_status_for_thread(&thread_id_text)
 	return build_thread_turns_page_response(&items, thread_status, has_live_running_thread, active_turn, ThreadTurnsPageOptions{
 		cursor:         params.cursor or { '' }
 		has_cursor:     params.cursor != none
@@ -2836,7 +2835,7 @@ fn (processor &ThreadRequestProcessor) thread_search_occurrences_response_inner(
 			.invalid_request { invalid_request(error_value.message) }
 			.unsupported { unsupported_thread_store_operation(&error_value.operation) }
 			.thread_not_found {
-				invalid_request('no rollout found for thread id ${error_value.thread_id.value}')
+				invalid_request('no rollout found for thread id ${error_value.thread_id.str()}')
 			}
 			.conflict, .internal {
 				internal_error('failed to search thread occurrences: ${error_value.message}')
@@ -2905,7 +2904,8 @@ fn (processor &ThreadRequestProcessor) paginated_thread_turns_list_response(
 	if loaded := processor.thread_manager.get_thread(&thread_id) {
 		has_live_running_thread = loaded.agent_status() == .running
 	}
-	normalize_thread_turns_status(mut turns, processor.thread_watch_manager.loaded_status_for_thread(&thread_id.value), has_live_running_thread)
+	thread_id_text := thread_id.str()
+	normalize_thread_turns_status(mut turns, processor.thread_watch_manager.loaded_status_for_thread(&thread_id_text), has_live_running_thread)
 	return api.ThreadTurnsListResponse{
 		data:             turns
 		next_cursor:      page.next_cursor
@@ -2963,7 +2963,7 @@ fn (processor &ThreadRequestProcessor) paginated_thread_full_turns(
 		next_cursor := page.next_cursor or { return turns }
 		if previous := cursor {
 			if previous == next_cursor {
-				return fail(internal_error('failed to load full thread turns for ${thread_id.value}: thread store returned a repeated cursor'))
+				return fail(internal_error('failed to load full thread turns for ${thread_id.str()}: thread store returned a repeated cursor'))
 			}
 		}
 		cursor = next_cursor
@@ -3104,7 +3104,7 @@ fn (processor &ThreadRequestProcessor) load_thread_turns_list_history(
 	})
 	if stored_result.kind == .ok {
 		history := stored_result.value.history or {
-			return fail(internal_error('thread store did not return history for thread ${thread_id.value}'))
+			return fail(internal_error('thread store did not return history for thread ${thread_id.str()}'))
 		}
 		return history.items
 	}
@@ -3141,7 +3141,7 @@ fn (processor &ThreadRequestProcessor) load_live_thread_turns_list_history(
 	thread_id codex_protocol.ThreadId
 ) ![]store.RolloutItem {
 	loaded := processor.thread_manager.get_thread(&thread_id) or {
-		return fail(invalid_request('thread not loaded: ${thread_id.value}'))
+		return fail(invalid_request('thread not loaded: ${thread_id.str()}'))
 	}
 	config_snapshot := loaded.config_snapshot()
 	if config_snapshot.ephemeral {
@@ -3186,32 +3186,28 @@ pub fn (processor &ThreadRequestProcessor) try_attach_thread_listener(
 	thread_id codex_protocol.ThreadId,
 	connection_ids []ConnectionId
 ) {
-
-	// Rust ThreadId is Copy; V's string-backed translation reconstructs each owned call argument.
-	thread_id_value := thread_id.value.clone()
 	mut raw_events_enabled := false
-	loaded_thread_id := codex_protocol.ThreadId{ value: thread_id_value.clone() }
-	if thread_value := processor.thread_manager.get_thread(&loaded_thread_id) {
-		processor.thread_watch_manager.upsert_thread(&thread_id_value)
+	if thread_value := processor.thread_manager.get_thread(&thread_id) {
 		config_snapshot := thread_value.config_snapshot()
+		thread_id_value := thread_id.str()
+		processor.thread_watch_manager.upsert_thread(&thread_id_value)
 		if parent_thread_id := config_snapshot.parent_thread_id {
 			raw_events_enabled = processor.thread_state_manager.raw_events_enabled(&parent_thread_id)
 		}
 	}
 	for connection_id in connection_ids {
 		thread_kind := 'thread'
-		attach_thread_id := codex_protocol.ThreadId{ value: thread_id_value.clone() }
-		result := processor.ensure_conversation_listener(attach_thread_id, connection_id, raw_events_enabled) or {
+		result := processor.ensure_conversation_listener(thread_id, connection_id, raw_events_enabled) or {
 			thread_lifecycle.log_listener_attach_result(ListenerAttachResult{
 				kind:          .error
 				error_message: err.msg()
-			}, codex_protocol.ThreadId{ value: thread_id_value.clone() }, connection_id, &thread_kind)
+			}, thread_id, connection_id, &thread_kind)
 			continue
 		}
 		thread_lifecycle.log_listener_attach_result(ListenerAttachResult{
 			kind:  .ok
 			value: result
-		}, codex_protocol.ThreadId{ value: thread_id_value.clone() }, connection_id, &thread_kind)
+		}, thread_id, connection_id, &thread_kind)
 	}
 }
 
@@ -3290,9 +3286,11 @@ fn (processor &ThreadRequestProcessor) thread_resume_inner(
 		resume_source_thread = source
 		history = loaded
 	}
-	if history.kind == .resumed
-		&& processor.pending_thread_unloads.contains(&history.conversation_id.value) {
-		return fail(invalid_request('thread ${history.conversation_id.value} is closing; retry thread/resume after the thread is closed'))
+	if history.kind == .resumed {
+		conversation_id_text := history.conversation_id.str()
+		if processor.pending_thread_unloads.contains(&conversation_id_text) {
+			return fail(invalid_request('thread ${conversation_id_text} is closing; retry thread/resume after the thread is closed'))
+		}
 	}
 	if paginated_resume && !params.exclude_turns && !prepared_config.has_value {
 		processor.send_deprecation_notice(request_id.connection_id, &paginated_full_history_deprecation_summary)
@@ -3312,7 +3310,7 @@ fn (processor &ThreadRequestProcessor) thread_resume_inner(
 			?[]store.RolloutItem(none)
 		}
 		attach_params := api.ThreadResumeParams{
-			thread_id:          child_thread_id.value.clone()
+			thread_id:          child_thread_id.str()
 			exclude_turns:      params.exclude_turns
 			initial_turns_page: params.initial_turns_page
 		}
@@ -3408,7 +3406,7 @@ fn (processor &ThreadRequestProcessor) thread_resume_inner(
 		return .stop
 	}
 	rollout_path := new_thread.session_configured.rollout_path or {
-		processor.outgoing.send_error(clone_connection_request_id(&request_id), internal_error('rollout path missing for thread ${new_thread.thread_id.value}'))
+		processor.outgoing.send_error(clone_connection_request_id(&request_id), internal_error('rollout path missing for thread ${new_thread.thread_id.str()}'))
 		return .stop
 	}
 	instruction_sources := new_thread.thread.legacy_instruction_sources()
@@ -3585,9 +3583,7 @@ fn (processor &ThreadRequestProcessor) resume_running_thread(
 			processor.thread_manager.get_thread(&parsed_id) or {
 				return RunningThreadResumeResult{ kind: .not_running }
 			}
-			if parsed_id.value.len > 0 {
-				return fail(invalid_request('cannot resume thread ${params.thread_id} with history while it is already running'))
-			}
+			return fail(invalid_request('cannot resume thread ${parsed_id.str()} with history while it is already running'))
 		}
 		return RunningThreadResumeResult{ kind: .not_running }
 	}
@@ -3627,14 +3623,15 @@ fn (processor &ThreadRequestProcessor) resume_running_thread(
 		active_plain_path := codex_rollout.plain_rollout_path(&active_path)
 		if active_path.len > 0
 			&& !path_utils.paths_match_after_normalization(&requested_plain_path, &active_plain_path) {
-			return fail(invalid_request('cannot resume running thread ${existing_thread.id.value} with stale path: requested `${requested_path}`, active `${active_path}`'))
+			return fail(invalid_request('cannot resume running thread ${existing_thread.id.str()} with stale path: requested `${requested_path}`, active `${active_path}`'))
 		}
 	}
 	config_snapshot := existing_thread.config_snapshot()
 	mismatches := collect_resume_override_mismatches(params, &config_snapshot)
 	if mismatches.len > 0 {
 		subscribers := processor.thread_state_manager.subscribed_connection_ids(&existing_thread.id)
-		loaded_status := processor.thread_watch_manager.loaded_status_for_thread(&existing_thread.id.value)
+		existing_id_text := existing_thread.id.str()
+		loaded_status := processor.thread_watch_manager.loaded_status_for_thread(&existing_id_text)
 		// Parent-owned V2 children must not be rebuilt from public resume overrides.
 		if can_accept_direct_input(existing_thread.multi_agent_version(), &config_snapshot.session_source) && subscribers.len == 0
 			&& loaded_status.kind == .idle && existing_thread.agent_status() != .running {
@@ -3650,11 +3647,11 @@ fn (processor &ThreadRequestProcessor) resume_running_thread(
 					return RunningThreadResumeResult{ kind: .not_running }
 				}
 				.submit_failed {
-					message := 'failed to submit Shutdown to thread ${existing_thread.id.value}'
+					message := 'failed to submit Shutdown to thread ${existing_thread.id.str()}'
 					processor.outgoing.log_warning(&message)
 				}
 				.timed_out {
-					message := 'thread ${existing_thread.id.value} shutdown timed out'
+					message := 'thread ${existing_thread.id.str()} shutdown timed out'
 					processor.outgoing.log_warning(&message)
 				}
 				else {}
@@ -3662,7 +3659,7 @@ fn (processor &ThreadRequestProcessor) resume_running_thread(
 		}
 		// Preserve rejoin semantics when another client can still observe
 		// the loaded thread or shutdown did not complete.
-		message := 'thread/resume overrides ignored for loaded thread ${existing_thread.id.value}: ${mismatches.join('; ')}'
+		message := 'thread/resume overrides ignored for loaded thread ${existing_thread.id.str()}: ${mismatches.join('; ')}'
 		processor.outgoing.log_warning(&message)
 	}
 	paginated_resume := source_thread.history_mode == .paginated
@@ -3672,7 +3669,8 @@ fn (processor &ThreadRequestProcessor) resume_running_thread(
 	}
 	needs_history := !paginated_resume && (include_turns || params.initial_turns_page != none)
 	if needs_history {
-		source_thread = processor.read_stored_thread_for_resume(&source_thread.thread_id.value, source_thread.rollout_path, true)!
+		source_id_text := source_thread.thread_id.str()
+		source_thread = processor.read_stored_thread_for_resume(&source_id_text, source_thread.rollout_path, true)!
 	}
 	if paginated_resume && (include_turns || params.initial_turns_page != none) {
 		persist_result := processor.thread_store.persist_thread(copy_thread_id(&existing_thread.id), .standard)
@@ -3682,7 +3680,7 @@ fn (processor &ThreadRequestProcessor) resume_running_thread(
 	}
 	history_items := if needs_history {
 		history := source_thread.history or {
-			return fail(internal_error('thread ${existing_thread.id.value} did not include persisted history'))
+			return fail(internal_error('thread ${existing_thread.id.str()} did not include persisted history'))
 		}
 		history.items.clone()
 	} else {
@@ -3699,7 +3697,7 @@ fn (processor &ThreadRequestProcessor) resume_running_thread(
 	thread_summary.can_accept_direct_input = can_accept_direct_input(existing_thread.multi_agent_version(), &config_snapshot.session_source)
 	instruction_sources := existing_thread.legacy_instruction_sources()
 	listener_command_tx := thread_state.listener_command_tx() or {
-		return fail(internal_error('failed to enqueue running thread resume for thread ${existing_thread.id.value}: thread listener is not running'))
+		return fail(internal_error('failed to enqueue running thread resume for thread ${existing_thread.id.str()}: thread listener is not running'))
 	}
 	goal_state := processor.thread_goal_processor.pending_resume_goal_state(&existing_thread)
 	mut paginated_turns := ?[]api.Turn(none)
@@ -3765,7 +3763,7 @@ fn (processor &ThreadRequestProcessor) resume_running_thread(
 		}
 	}
 	if !listener_command_tx.send(command) {
-		return fail(internal_error('failed to enqueue running thread resume for thread ${existing_thread.id.value}: thread listener command channel is closed'))
+		return fail(internal_error('failed to enqueue running thread resume for thread ${existing_thread.id.str()}: thread listener command channel is closed'))
 	}
 	return RunningThreadResumeResult{ kind: .handled }
 }
@@ -3822,7 +3820,7 @@ fn (processor &ThreadRequestProcessor) load_resume_initial_history_from_stored_t
 			rollout_path:    clone_optional_string(stored_thread.rollout_path)
 		}, stored_thread
 	}
-	thread_id := stored_thread.thread_id.value.clone()
+	thread_id := stored_thread.thread_id.str()
 	rollout_path := clone_optional_string(stored_thread.rollout_path)
 	mut mutable_stored_thread := processor.read_stored_thread_for_resume(&thread_id, rollout_path, true)!
 	history := processor.stored_thread_to_initial_history(mut mutable_stored_thread)!
@@ -3870,13 +3868,13 @@ fn (processor &ThreadRequestProcessor) read_stored_thread_for_resume(
 			}
 			if current_path := current_result.value.rollout_path {
 				if os.norm_path(requested_path) != os.norm_path(current_path.clone()) {
-					return fail(invalid_request('cannot resume paginated thread ${stored_thread.thread_id.value} with stale path: requested ${requested_path}, current ${current_path}; omit path and resume by thread id'))
+					return fail(invalid_request('cannot resume paginated thread ${stored_thread.thread_id.str()} with stale path: requested ${requested_path}, current ${current_path}; omit path and resume by thread id'))
 				}
 			}
 		}
 	}
 	if stored_thread.archived_at != none {
-		return fail(invalid_request('session ${stored_thread.thread_id.value} is archived. Run `codex unarchive ${stored_thread.thread_id.value}` to unarchive it first.'))
+		return fail(invalid_request('session ${stored_thread.thread_id.str()} is archived. Run `codex unarchive ${stored_thread.thread_id.str()}` to unarchive it first.'))
 	}
 	return stored_thread
 }
@@ -3933,7 +3931,7 @@ fn (processor &ThreadRequestProcessor) load_thread_from_resume_source_or_send_in
 	resume_source_thread ?store.StoredThread,
 	include_turns bool
 ) !api.Thread {
-	thread_id_value := thread_id.value.clone()
+	thread_id_value := thread_id.str()
 	config_snapshot := thread_value.config_snapshot()
 	session_configured := thread_value.session_configured()
 	multi_agent_version := thread_value.multi_agent_version()
@@ -4075,7 +4073,7 @@ fn (processor &ThreadRequestProcessor) thread_fork_inner(
 			return fail(match prepare_error.kind {
 				.invalid_request { invalid_request(prepare_error.message.clone()) }
 				.thread_not_found {
-					invalid_request('no rollout found for thread id ${prepare_error.thread_id.value}')
+					invalid_request('no rollout found for thread id ${prepare_error.thread_id.str()}')
 				}
 				.unsupported { method_not_found('paginated_threads is not supported yet') }
 				else {
@@ -4089,7 +4087,7 @@ fn (processor &ThreadRequestProcessor) thread_fork_inner(
 	} else {
 		source_thread = processor.read_stored_thread_for_resume(&params.thread_id, params.path, true)!
 		stored_history := source_thread.history or {
-			return fail(internal_error('thread ${source_thread_id.value} did not include persisted history'))
+			return fail(internal_error('thread ${source_thread_id.str()} did not include persisted history'))
 		}
 		source_history_items = stored_history.items.clone()
 	}
@@ -4227,7 +4225,7 @@ fn (processor &ThreadRequestProcessor) thread_fork_inner(
 			for mut item in history_items {
 				if item.kind == .session_meta {
 					if meta_id := item.session_meta_id {
-						if meta_id.value == source_thread_id.value {
+						if meta_id == source_thread_id {
 							item.multi_agent_version = version
 						}
 					}
@@ -4296,7 +4294,7 @@ fn (processor &ThreadRequestProcessor) thread_fork_inner(
 		fork_error := fork_result.error_value
 		return fail(match fork_error.kind {
 			.io, .json {
-				invalid_request('failed to load thread ${source_thread_id.value}: ${fork_error.message}')
+				invalid_request('failed to load thread ${source_thread_id.str()}: ${fork_error.message}')
 			}
 			.invalid_request { invalid_request(fork_error.message.clone()) }
 			else { internal_error('error forking thread: ${fork_error.message}') }
@@ -5248,11 +5246,11 @@ fn is_exact_thread_store_miss(
 	thread_id &codex_protocol.ThreadId,
 	error_value &store.ThreadStoreError
 ) bool {
-	no_rollout_message := 'no rollout found for thread id ${thread_id.value}'
+	no_rollout_message := 'no rollout found for thread id ${thread_id.str()}'
 	return (error_value.kind == .invalid_request
 		&& error_value.message == no_rollout_message)
 		|| (error_value.kind == .thread_not_found
-			&& error_value.thread_id.value == thread_id.value)
+			&& error_value.thread_id == thread_id)
 }
 
 fn clone_thread_store_error(error_value &store.ThreadStoreError) store.ThreadStoreError {
@@ -5372,7 +5370,7 @@ fn thread_read_history_load_error(
 	if (error_value.kind == .invalid_request
 		&& error_value.message.starts_with('failed to resolve rollout path `'))
 		|| (error_value.kind == .thread_not_found
-			&& error_value.thread_id.value == thread_id.value) {
+			&& error_value.thread_id == thread_id) {
 		return ThreadReadViewError{
 			kind:    .invalid_request
 			message: 'thread ${thread_id.str()} is not materialized yet; includeTurns is unavailable before first user message'
@@ -5422,7 +5420,7 @@ fn conversation_summary_thread_id_read_error(
 	no_rollout_message := 'no rollout found for thread id ${conversation_id.str()}'
 	if (error_value.kind == .invalid_request && error_value.message == no_rollout_message)
 		|| (error_value.kind == .thread_not_found
-			&& error_value.thread_id.value == conversation_id.value) {
+			&& error_value.thread_id == conversation_id) {
 		return conversation_summary_not_found_error(conversation_id)
 	}
 	return match error_value.kind {
@@ -5680,8 +5678,8 @@ fn decode_state_db_session_source(source &string) codex_protocol.SessionSource {
 			sub_agent:   codex_protocol.SubAgentSource{
 				source_kind:      .thread_spawn
 				parent_thread_id: if decoded.sub_agent.thread_spawn.parent_thread_id.len > 0 {
-					codex_protocol.ThreadId{
-						value: decoded.sub_agent.thread_spawn.parent_thread_id.clone()
+					codex_protocol.ThreadId.from_string(&decoded.sub_agent.thread_spawn.parent_thread_id) or {
+						return codex_protocol.SessionSource{ source_kind: .unknown }
 					}
 				} else {
 					none
@@ -5708,9 +5706,7 @@ fn decode_state_db_session_source(source &string) codex_protocol.SessionSource {
 }
 
 fn summary_from_thread_metadata(metadata &ThreadMetadata) api.ConversationSummary {
-	return summary_from_state_db_metadata(codex_protocol.ThreadId{
-		value: metadata.id.value.clone()
-	}, metadata.rollout_path.clone(), clone_optional_string(metadata.first_user_message), clone_optional_string(metadata.preview), truncate_rfc3339_to_seconds(&metadata.created_at), truncate_rfc3339_to_seconds(&metadata.updated_at), metadata.model_provider.clone(), metadata.cwd.clone(), metadata.cli_version.clone(), metadata.source.clone(), clone_optional_thread_source(metadata.thread_source), clone_optional_string(metadata.agent_nickname), clone_optional_string(metadata.agent_role), clone_optional_string(metadata.git_sha), clone_optional_string(metadata.git_branch), clone_optional_string(metadata.git_origin_url))
+	return summary_from_state_db_metadata(metadata.id.clone(), metadata.rollout_path.clone(), clone_optional_string(metadata.first_user_message), clone_optional_string(metadata.preview), truncate_rfc3339_to_seconds(&metadata.created_at), truncate_rfc3339_to_seconds(&metadata.updated_at), metadata.model_provider.clone(), metadata.cwd.clone(), metadata.cli_version.clone(), metadata.source.clone(), clone_optional_thread_source(metadata.thread_source), clone_optional_string(metadata.agent_nickname), clone_optional_string(metadata.agent_role), clone_optional_string(metadata.git_sha), clone_optional_string(metadata.git_branch), clone_optional_string(metadata.git_origin_url))
 }
 
 fn clone_optional_string(value ?string) ?string {

@@ -62,14 +62,14 @@ SET
     usage_count = COALESCE(usage_count, 0) + 1,
     last_usage = ?
 WHERE thread_id = ?
-                ').bind(now).bind(thread_id.value.clone()).execute(tx)!.rows_affected())
+                ').bind(now).bind(thread_id.str()).execute(tx)!.rows_affected())
 	}
 	tx.commit()!
 	return updated_rows
 }
 
 fn (store &MemoryStore) stage1_source_needs_update(thread_id codex_protocol.ThreadId, source_updated_at i64) !bool {
-	id := thread_id.value
+	id := thread_id.str()
 	if existing_output := sqlx.query('
 SELECT source_updated_at
 FROM stage1_outputs
@@ -114,7 +114,7 @@ pub fn (store &MemoryStore) claim_stage1_jobs_for_startup(current_thread_id code
 		return []model.Stage1JobClaim{}
 	}
 	worker_id := current_thread_id
-	current_id := worker_id.value.clone()
+	current_id := worker_id.str()
 	max_age_cutoff := time.now().unix_milli() - max_i64(params.max_age_days, 0) * 24 * 60 * 60 * 1_000
 	idle_cutoff := time.now().unix_milli() - max_i64(params.min_rollout_idle_hours, 0) * 60 * 60 * 1_000
 	mut builder := sqlx.new_query_builder('
@@ -207,9 +207,7 @@ FROM threads
 		if !store.stage1_source_needs_update(item_id_for_check, source_updated_at)! {
 			continue
 		}
-		outcome := store.try_claim_stage1_job(clone_thread_id(&item.id), codex_protocol.ThreadId{
-			value: worker_id.value.clone()
-		}, source_updated_at, params.lease_seconds, params.max_claimed)!
+		outcome := store.try_claim_stage1_job(clone_thread_id(&item.id), worker_id.clone(), source_updated_at, params.lease_seconds, params.max_claimed)!
 		if outcome.kind == .claimed {
 			claimed << model.Stage1JobClaim{
 				thread:          item
@@ -228,7 +226,7 @@ fn stage1_startup_age_window_contains(updated_at_ms i64, now_ms i64, max_age_day
 
 pub fn (store &MemoryStore) delete_thread_memory(thread_id codex_protocol.ThreadId) ! {
 	now := time.now().unix()
-	id := thread_id.value
+	id := thread_id.str()
 	mut tx := store.pool.begin()!
 	selected_row := sqlx.query('
 SELECT selected_for_phase2
@@ -397,9 +395,9 @@ WHERE so.thread_id = ? AND so.source_updated_at = ?
 		}
 	}
 	selected.sort_with_compare(fn (a &model.Stage1Output, b &model.Stage1Output) int {
-		return if a.thread_id.value < b.thread_id.value {
+		return if a.thread_id.str() < b.thread_id.str() {
 			-1
-		} else if a.thread_id.value > b.thread_id.value {
+		} else if a.thread_id.str() > b.thread_id.str() {
 			1
 		} else {
 			0
@@ -433,7 +431,7 @@ fn (store &MemoryStore) stage1_output_from_row_if_thread_enabled(row &sqlx.Row) 
 }
 
 fn (store &MemoryStore) enabled_thread_metadata(thread_id codex_protocol.ThreadId) !OptionalThreadMetadata {
-	id := thread_id.value
+	id := thread_id.str()
 	optional_row := sqlx.query("
 SELECT
     threads.id,
@@ -497,7 +495,7 @@ WHERE threads.id = ? AND threads.memory_mode = 'enabled'
 // thread participated in the last successful phase-2 baseline.
 pub fn (store &MemoryStore) mark_thread_memory_mode_polluted(thread_id codex_protocol.ThreadId) !bool {
 	now := time.now().unix()
-	id := thread_id.value
+	id := thread_id.str()
 	selected_for_phase2 := sqlx.query_scalar[i64]('
 SELECT selected_for_phase2
 FROM stage1_outputs
@@ -534,8 +532,8 @@ pub fn (store &MemoryStore) try_claim_stage1_job(thread_id codex_protocol.Thread
 	now := time.now().unix()
 	lease_until := saturating_add_i64(now, max_i64(lease_seconds, 0))
 	ownership_token := rand.uuid_v4()
-	id := thread_id.value
-	worker := worker_id.value
+	id := thread_id.str()
+	worker := worker_id.str()
 	mut tx := store.pool.begin_with('BEGIN IMMEDIATE')!
 	if existing_output := sqlx.query('
 SELECT source_updated_at
@@ -667,7 +665,7 @@ WHERE kind = ? AND job_key = ?
 //   `source_updated_at`
 pub fn (store &MemoryStore) mark_stage1_job_succeeded(thread_id codex_protocol.ThreadId, ownership_token &string, source_updated_at i64, raw_memory &string, rollout_summary &string, rollout_slug model.OptionalBorrowedString) !bool {
 	now := time.now().unix()
-	id := thread_id.value
+	id := thread_id.str()
 	mut tx := store.pool.begin()!
 	rows_affected := sqlx.query("
 UPDATE jobs
@@ -721,7 +719,7 @@ WHERE excluded.source_updated_at >= stage1_outputs.source_updated_at
 //   `input_watermark` only when deleting an existing `stage1_outputs` row
 pub fn (store &MemoryStore) mark_stage1_job_succeeded_no_output(thread_id codex_protocol.ThreadId, ownership_token &string) !bool {
 	now := time.now().unix()
-	id := thread_id.value
+	id := thread_id.str()
 	mut tx := store.pool.begin()!
 	rows_affected := sqlx.query("
 UPDATE jobs
@@ -764,7 +762,7 @@ WHERE thread_id = ?
 pub fn (store &MemoryStore) mark_stage1_job_failed(thread_id codex_protocol.ThreadId, ownership_token &string, failure_reason &string, retry_delay_seconds i64) !bool {
 	now := time.now().unix()
 	retry_at := saturating_add_i64(now, max_i64(retry_delay_seconds, 0))
-	id := thread_id.value
+	id := thread_id.str()
 	rows_affected := sqlx.query("
 UPDATE jobs
 SET
@@ -809,7 +807,7 @@ pub fn (store &MemoryStore) try_claim_global_phase2_job(worker_id codex_protocol
 	lease_until := saturating_add_i64(now, max_i64(lease_seconds, 0))
 	cooldown_cutoff := saturating_sub_i64(now, phase2_success_cooldown_seconds)
 	ownership_token := rand.uuid_v4()
-	worker := worker_id.value
+	worker := worker_id.str()
 	mut tx := store.pool.begin_with('BEGIN IMMEDIATE')!
 	existing_job := sqlx.query('
 SELECT status, lease_until, retry_at, input_watermark, finished_at, last_error
@@ -946,7 +944,7 @@ SET
     selected_for_phase2 = 1,
     selected_for_phase2_source_updated_at = ?
 WHERE thread_id = ? AND source_updated_at = ?
-                ').bind(selected_at).bind(output.thread_id.value.clone()).bind(selected_at).execute(tx)!
+                ').bind(selected_at).bind(output.thread_id.str()).bind(selected_at).execute(tx)!
 	}
 	tx.commit()!
 	return true
@@ -1173,9 +1171,7 @@ fn phase2_outcome(kind model.Phase2JobClaimOutcomeKind, ownership_token string, 
 }
 
 fn clone_thread_id(id &codex_protocol.ThreadId) codex_protocol.ThreadId {
-	return codex_protocol.ThreadId{
-		value: id.value.clone()
-	}
+	return id.clone()
 }
 
 fn max_i64(a i64, b i64) i64 {

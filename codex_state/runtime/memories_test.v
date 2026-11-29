@@ -95,7 +95,7 @@ fn memory_pool(state &StateRuntime) &SqlitePool {
 }
 
 fn stage1_job(state &StateRuntime, id &codex_protocol.ThreadId) sqlx.Row {
-	return sqlx.query('SELECT status, lease_until, retry_at, retry_remaining, input_watermark, last_success_watermark FROM jobs WHERE kind = ? AND job_key = ?').bind(job_kind_memory_stage1).bind(id.value.clone()).fetch_one(memory_pool(state)) or {
+	return sqlx.query('SELECT status, lease_until, retry_at, retry_remaining, input_watermark, last_success_watermark FROM jobs WHERE kind = ? AND job_key = ?').bind(job_kind_memory_stage1).bind(id.str()).fetch_one(memory_pool(state)) or {
 		panic(err)
 	}
 }
@@ -134,7 +134,7 @@ fn test_stage1_running_stale_can_be_stolen_but_fresh_running_is_skipped() {
 	owner_b := fresh_thread_id()
 	assert state.try_claim_stage1_job(clone_thread_id(&thread_id), clone_thread_id(&owner_a), 100, 3_600, 64)!.kind == .claimed
 	assert state.try_claim_stage1_job(clone_thread_id(&thread_id), clone_thread_id(&owner_b), 100, 3_600, 64)!.kind == .skipped_running
-	sqlx.query("UPDATE jobs SET lease_until = 0 WHERE kind = 'memory_stage1' AND job_key = ?").bind(thread_id.value.clone()).execute(memory_pool(state))!
+	sqlx.query("UPDATE jobs SET lease_until = 0 WHERE kind = 'memory_stage1' AND job_key = ?").bind(thread_id.str()).execute(memory_pool(state))!
 	assert state.try_claim_stage1_job(clone_thread_id(&thread_id), clone_thread_id(&owner_b), 100, 3_600, 64)!.kind == .claimed
 }
 
@@ -189,7 +189,7 @@ fn test_claim_stage1_jobs_filters_by_age_idle_and_current_thread() {
 		lease_seconds:          3_600
 	})!
 	assert claims.len == 1
-	assert claims[0].thread.id.value == eligible.value
+	assert claims[0].thread.id == eligible
 }
 
 fn test_claim_stage1_jobs_uses_millisecond_age_window_and_second_watermark() {
@@ -298,9 +298,9 @@ fn test_startup_claim_hydrates_full_nondefault_thread_metadata() {
 	})!
 	assert claims.len == 1
 	claimed_thread := claims[0].thread
-	assert claimed_thread.id.value == candidate.value
+	assert claimed_thread.id == candidate
 	assert claimed_thread.originator.value == 'desktop'
-	assert claimed_thread.rollout_path == os.join_path(state.sqlite.home(), 'rollout-${candidate.value}.jsonl')
+	assert claimed_thread.rollout_path == os.join_path(state.sqlite.home(), 'rollout-${candidate.str()}.jsonl')
 	assert claimed_thread.created_at.unix() == now - 14 * 3_600
 	assert claimed_thread.updated_at.unix() == now - 13 * 3_600
 	assert claimed_thread.recency_at.unix() == now - 12 * 3_600
@@ -378,7 +378,8 @@ fn test_thread_metadata_rejects_malformed_persisted_thread_uuid() {
 	if _ := model.ThreadMetadata.try_from(raw) {
 		assert false, 'malformed persisted thread UUID must fail hydration'
 	} else {
-		assert err.msg().contains('invalid UUID')
+		// ThreadId now propagates uuid 1.20.0's original typed parser diagnostic.
+		assert err.msg() == 'invalid character: expected an optional prefix of `urn:uuid:` followed by [0-9a-fA-F-], found `n` at 1'
 	}
 }
 
@@ -489,7 +490,7 @@ fn test_claim_stage1_jobs_bounds_state_scan_before_memory_probes() {
 		lease_seconds:          3_600
 	})!
 	assert second.len == 1
-	assert second[0].thread.id.value == stale.value
+	assert second[0].thread.id == stale
 }
 
 fn test_claim_stage1_jobs_skips_threads_without_enabled_memory() {
@@ -509,7 +510,7 @@ fn test_claim_stage1_jobs_skips_threads_without_enabled_memory() {
 	paginated_metadata.history_mode = .paginated
 	state.upsert_thread(&paginated_metadata)!
 	insert_test_thread(state, &enabled, now - 13 * 3_600, os.join_path(state.sqlite.home(), 'enabled'))
-	sqlx.query("UPDATE threads SET memory_mode = 'disabled' WHERE id = ?").bind(disabled.value.clone()).execute(state.pool)!
+	sqlx.query("UPDATE threads SET memory_mode = 'disabled' WHERE id = ?").bind(disabled.str()).execute(state.pool)!
 	allowed := ['cli']
 	claims := state.claim_stage1_jobs_for_startup(clone_thread_id(&current), model.Stage1StartupClaimParams{
 		scan_limit:             10
@@ -519,9 +520,9 @@ fn test_claim_stage1_jobs_skips_threads_without_enabled_memory() {
 		allowed_sources:        model.borrowed_strings(&allowed)
 		lease_seconds:          3_600
 	})!
-	mut ids := claims.map(it.thread.id.value)
+	mut ids := claims.map(it.thread.id.str())
 	ids.sort()
-	mut expected := [enabled.value.clone(), paginated.value.clone()]
+	mut expected := [enabled.str(), paginated.str()]
 	expected.sort()
 	assert ids == expected
 }
@@ -539,12 +540,12 @@ fn test_clear_memory_data_clears_rows_and_preserves_thread_memory_modes() {
 	assert succeed_output_with_details(state, &enabled, &token, now, &raw, &summary, model.borrowed_string_none())
 	state.enqueue_global_consolidation(now)!
 	insert_test_thread(state, &disabled, now, os.join_path(state.sqlite.home(), 'disabled'))
-	sqlx.query("UPDATE threads SET memory_mode = 'disabled' WHERE id = ?").bind(disabled.value.clone()).execute(state.pool)!
+	sqlx.query("UPDATE threads SET memory_mode = 'disabled' WHERE id = ?").bind(disabled.str()).execute(state.pool)!
 	state.clear_memory_data()!
 	stage1_outputs_count := sqlx.query_scalar[i64]('SELECT COUNT(*) FROM stage1_outputs').fetch_one(memory_pool(state))!
 	memory_jobs_count := sqlx.query_scalar[i64]('SELECT COUNT(*) FROM jobs WHERE kind = ? OR kind = ?').bind(job_kind_memory_stage1).bind(job_kind_memory_consolidate_global).fetch_one(memory_pool(state))!
-	enabled_mode := sqlx.query_scalar[string]('SELECT memory_mode FROM threads WHERE id = ?').bind(enabled.value.clone()).fetch_one(state.pool)!
-	disabled_mode := sqlx.query_scalar[string]('SELECT memory_mode FROM threads WHERE id = ?').bind(disabled.value.clone()).fetch_one(state.pool)!
+	enabled_mode := sqlx.query_scalar[string]('SELECT memory_mode FROM threads WHERE id = ?').bind(enabled.str()).fetch_one(state.pool)!
+	disabled_mode := sqlx.query_scalar[string]('SELECT memory_mode FROM threads WHERE id = ?').bind(disabled.str()).fetch_one(state.pool)!
 	assert stage1_outputs_count == 0
 	assert memory_jobs_count == 0
 	assert enabled_mode == 'enabled'
@@ -578,7 +579,7 @@ INSERT INTO jobs (
     input_watermark,
     last_success_watermark
 ) VALUES (?, ?, 'running', ?, ?, ?, NULL, ?, NULL, ?, NULL, ?, NULL)
-                    ").bind(job_kind_memory_stage1).bind(id.value.clone()).bind(current.value.clone()).bind(rand.uuid_v4()).bind(now).bind(now + 3_600).bind(i64(3)).bind(updated_at).execute(memory_pool(state))!
+                    ").bind(job_kind_memory_stage1).bind(id.str()).bind(current.str()).bind(rand.uuid_v4()).bind(now).bind(now + 3_600).bind(i64(3)).bind(updated_at).execute(memory_pool(state))!
 		}
 	}
 	allowed := ['cli']
@@ -652,13 +653,13 @@ fn test_delete_thread_removes_stage1_output_and_enqueues_phase2_when_selected() 
 	raw := 'raw'
 	summary := 'sum'
 	assert succeed_output_with_details(state, &id, &initial_token, 100, &raw, &summary, model.borrowed_string_none())
-	count_before := sqlx.query('SELECT COUNT(*) AS count FROM stage1_outputs WHERE thread_id = ?').bind(id.value.clone()).fetch_one(memory_pool(state))!.try_get[i64]('count')!
+	count_before := sqlx.query('SELECT COUNT(*) AS count FROM stage1_outputs WHERE thread_id = ?').bind(id.str()).fetch_one(memory_pool(state))!.try_get[i64]('count')!
 	assert count_before == 1
 	selected := state.list_stage1_outputs_for_global(10)!
 	assert finish_phase2(state, &owner, selected)
 	before_delete := time.now().unix()
 	assert state.delete_thread(clone_thread_id(&id))! == 1
-	count_after := sqlx.query('SELECT COUNT(*) AS count FROM stage1_outputs WHERE thread_id = ?').bind(id.value.clone()).fetch_one(memory_pool(state))!.try_get[i64]('count')!
+	count_after := sqlx.query('SELECT COUNT(*) AS count FROM stage1_outputs WHERE thread_id = ?').bind(id.str()).fetch_one(memory_pool(state))!.try_get[i64]('count')!
 	assert count_after == 0
 	phase2_job := sqlx.query('
 SELECT status, input_watermark
@@ -679,7 +680,7 @@ fn test_mark_stage1_job_succeeded_no_output_skips_phase2_when_output_was_already
 	insert_test_thread(state, &id, 100, os.join_path(state.sqlite.home(), 'workspace'))
 	token := claim_token(state, &id, &owner, 100)
 	assert state.mark_stage1_job_succeeded_no_output(clone_thread_id(&id), &token)!
-	output_rows := sqlx.query('SELECT COUNT(*) AS count FROM stage1_outputs WHERE thread_id = ?').bind(id.value.clone()).fetch_one(memory_pool(state))!.try_get[i64]('count')!
+	output_rows := sqlx.query('SELECT COUNT(*) AS count FROM stage1_outputs WHERE thread_id = ?').bind(id.str()).fetch_one(memory_pool(state))!.try_get[i64]('count')!
 	assert output_rows == 0
 	assert state.try_claim_stage1_job(clone_thread_id(&id), clone_thread_id(&owner_b), 100, 3_600, 64)!.kind == .skipped_up_to_date
 	global_rows := sqlx.query('SELECT COUNT(*) AS count FROM jobs WHERE kind = ?').bind(job_kind_memory_consolidate_global).fetch_one(memory_pool(state))!.try_get[i64]('count')!
@@ -702,7 +703,7 @@ fn test_mark_stage1_job_succeeded_no_output_enqueues_phase2_when_deleting_output
 	assert state.mark_global_phase2_job_succeeded(&phase2_claim.ownership_token, phase2_claim.input_watermark, &[]model.Stage1Output{})!
 	token := claim_token(state, &id, &owner_b, 101)
 	assert state.mark_stage1_job_succeeded_no_output(clone_thread_id(&id), &token)!
-	output_row_count := sqlx.query('SELECT COUNT(*) AS count FROM stage1_outputs WHERE thread_id = ?').bind(id.value.clone()).fetch_one(memory_pool(state))!.try_get[i64]('count')!
+	output_row_count := sqlx.query('SELECT COUNT(*) AS count FROM stage1_outputs WHERE thread_id = ?').bind(id.str()).fetch_one(memory_pool(state))!.try_get[i64]('count')!
 	assert output_row_count == 0
 	age_phase2_success_beyond_cooldown(state)
 	second_phase2_claim := state.try_claim_global_phase2_job(clone_thread_id(&owner), 3_600)!
@@ -723,7 +724,7 @@ fn test_stage1_retry_exhaustion_does_not_block_newer_watermark() {
 	}
 	assert state.try_claim_stage1_job(clone_thread_id(&id), clone_thread_id(&owner), 100, 3_600, 64)!.kind == .skipped_retry_exhausted
 	assert state.try_claim_stage1_job(clone_thread_id(&id), clone_thread_id(&owner), 101, 3_600, 64)!.kind == .claimed
-	job_row := sqlx.query('SELECT retry_remaining, input_watermark FROM jobs WHERE kind = ? AND job_key = ?').bind(job_kind_memory_stage1).bind(id.value.clone()).fetch_one(memory_pool(state))!
+	job_row := sqlx.query('SELECT retry_remaining, input_watermark FROM jobs WHERE kind = ? AND job_key = ?').bind(job_kind_memory_stage1).bind(id.str()).fetch_one(memory_pool(state))!
 	assert job_row.try_get[i64]('retry_remaining')! == 3
 	assert job_row.try_get[i64]('input_watermark')! == 101
 }
@@ -778,12 +779,12 @@ fn test_list_stage1_outputs_for_global_returns_latest_outputs() {
 	outputs := state.list_stage1_outputs_for_global( /* n */
 	10)!
 	assert outputs.len == 2
-	assert outputs[0].thread_id.value == b.value
+	assert outputs[0].thread_id == b
 	assert outputs[0].rollout_summary == 'summary b'
 	assert outputs[0].rollout_slug.value == 'rollout-b'
 	assert outputs[0].cwd == os.join_path(state.sqlite.home(), 'workspace-b')
 	assert outputs[0].git_branch.value == 'feature/stage1-b'
-	assert outputs[1].thread_id.value == a.value
+	assert outputs[1].thread_id == a
 	assert outputs[1].rollout_summary == 'summary a'
 	assert !outputs[1].rollout_slug.has_value
 	assert outputs[1].cwd == os.join_path(state.sqlite.home(), 'workspace-a')
@@ -796,11 +797,11 @@ fn test_list_stage1_outputs_for_global_skips_empty_payloads() {
 	b := fresh_thread_id()
 	insert_test_thread(state, &a, 100, os.join_path(state.sqlite.home(), 'workspace-non-empty'))
 	insert_test_thread(state, &b, 101, os.join_path(state.sqlite.home(), 'workspace-empty'))
-	sqlx.query('INSERT INTO stage1_outputs (thread_id, source_updated_at, raw_memory, rollout_summary, generated_at) VALUES (?, ?, ?, ?, ?)').bind(a.value.clone()).bind(i64(100)).bind('raw memory').bind('summary').bind(i64(100)).execute(memory_pool(state))!
-	sqlx.query('INSERT INTO stage1_outputs (thread_id, source_updated_at, raw_memory, rollout_summary, generated_at) VALUES (?, ?, ?, ?, ?)').bind(b.value.clone()).bind(i64(101)).bind('').bind('').bind(i64(101)).execute(memory_pool(state))!
+	sqlx.query('INSERT INTO stage1_outputs (thread_id, source_updated_at, raw_memory, rollout_summary, generated_at) VALUES (?, ?, ?, ?, ?)').bind(a.str()).bind(i64(100)).bind('raw memory').bind('summary').bind(i64(100)).execute(memory_pool(state))!
+	sqlx.query('INSERT INTO stage1_outputs (thread_id, source_updated_at, raw_memory, rollout_summary, generated_at) VALUES (?, ?, ?, ?, ?)').bind(b.str()).bind(i64(101)).bind('').bind('').bind(i64(101)).execute(memory_pool(state))!
 	outputs := state.list_stage1_outputs_for_global(1)!
 	assert outputs.len == 1
-	assert outputs[0].thread_id.value == a.value
+	assert outputs[0].thread_id == a
 	assert outputs[0].rollout_summary == 'summary'
 	assert outputs[0].cwd == os.join_path(state.sqlite.home(), 'workspace-non-empty')
 }
@@ -828,7 +829,7 @@ fn test_list_stage1_outputs_for_global_includes_paginated_and_skips_polluted_thr
 	state.set_thread_memory_mode(clone_thread_id(&polluted), &mode)!
 	outputs := state.list_stage1_outputs_for_global(10)!
 	assert outputs.len == 1
-	assert outputs[0].thread_id.value == enabled.value
+	assert outputs[0].thread_id == enabled
 }
 
 fn test_get_phase2_input_selection_returns_current_selected_rows() {
@@ -859,17 +860,17 @@ fn test_get_phase2_input_selection_returns_current_selected_rows() {
 	outputs := state.list_stage1_outputs_for_global(10)!
 	mut selected_outputs := []model.Stage1Output{}
 	for output in outputs {
-		if output.thread_id.value == c.value || output.thread_id.value == a.value {
+		if output.thread_id == c || output.thread_id == a {
 			selected_outputs << model.clone_stage1_output(&output)
 		}
 	}
 	assert state.mark_global_phase2_job_succeeded(&phase2_claim.ownership_token, phase2_claim.input_watermark, &selected_outputs)!
 	selection := state.get_phase2_input_selection(2, 36_500)!
 	assert selection.len == 2
-	assert selection.map(it.thread_id.value) == [b.value, c.value]
-	selected_c := selection.filter(it.thread_id.value == c.value)
+	assert selection.map(it.thread_id.str()) == [b.str(), c.str()]
+	selected_c := selection.filter(it.thread_id == c)
 	assert selected_c.len == 1
-	assert selected_c[0].rollout_path == os.join_path(state.sqlite.home(), 'rollout-${c.value}.jsonl')
+	assert selected_c[0].rollout_path == os.join_path(state.sqlite.home(), 'rollout-${c.str()}.jsonl')
 }
 
 fn test_get_phase2_input_selection_excludes_polluted_previous_selection() {
@@ -877,8 +878,8 @@ fn test_get_phase2_input_selection_excludes_polluted_previous_selection() {
 	a := fresh_thread_id()
 	b := fresh_thread_id()
 	owner := fresh_thread_id()
-	insert_test_thread(state, &a, 100, os.join_path(state.sqlite.home(), '${a.value}'))
-	insert_test_thread(state, &b, 100, os.join_path(state.sqlite.home(), '${b.value}'))
+	insert_test_thread(state, &a, 100, os.join_path(state.sqlite.home(), '${a.str()}'))
+	insert_test_thread(state, &b, 100, os.join_path(state.sqlite.home(), '${b.str()}'))
 	for fixture in [
 		Stage1SuccessFixture{ thread_id: clone_thread_id(&a), source_updated_at: 100 },
 		Stage1SuccessFixture{ thread_id: clone_thread_id(&b), source_updated_at: 101 },
@@ -893,7 +894,7 @@ fn test_get_phase2_input_selection_excludes_polluted_previous_selection() {
 	state.set_thread_memory_mode(clone_thread_id(&b), &mode)!
 	selection := state.get_phase2_input_selection(2, 36_500)!
 	assert selection.len == 1
-	assert selection[0].thread_id.value == a.value
+	assert selection[0].thread_id == a
 }
 
 fn test_mark_thread_memory_mode_polluted_enqueues_phase2_for_selected_threads() {
@@ -921,7 +922,7 @@ fn test_mark_thread_memory_mode_polluted_enqueues_phase2_when_already_polluted()
 	summary := 'summary'
 	assert succeed_output_with_details(state, &id, &token, 100, &raw, &summary, model.borrowed_string_none())
 	assert finish_phase2(state, &owner, state.list_stage1_outputs_for_global(10)!)
-	sqlx.query("UPDATE threads SET memory_mode = 'polluted' WHERE id = ?").bind(id.value.clone()).execute(state.pool)!
+	sqlx.query("UPDATE threads SET memory_mode = 'polluted' WHERE id = ?").bind(id.str()).execute(state.pool)!
 	assert !state.mark_thread_memory_mode_polluted(clone_thread_id(&id))!
 	age_phase2_success_beyond_cooldown(state)
 	assert state.try_claim_global_phase2_job(clone_thread_id(&owner), 3_600)!.kind == .claimed
@@ -948,9 +949,9 @@ fn test_get_phase2_input_selection_returns_regenerated_selected_rows() {
 	assert succeed_output_with_details(state, &id, &refreshed_token, 101, &refreshed_raw, &refreshed_summary, model.borrowed_string_some(&refreshed_slug))
 	selection := state.get_phase2_input_selection(1, 36_500)!
 	assert selection.len == 1
-	assert selection[0].thread_id.value == id.value
+	assert selection[0].thread_id == id
 	assert selection[0].source_updated_at.unix() == 101
-	selected_snapshot := sqlx.query_as('SELECT selected_for_phase2, selected_for_phase2_source_updated_at FROM stage1_outputs WHERE thread_id = ?').bind(id.value.clone()).fetch_one(memory_pool(state))!
+	selected_snapshot := sqlx.query_as('SELECT selected_for_phase2, selected_for_phase2_source_updated_at FROM stage1_outputs WHERE thread_id = ?').bind(id.str()).fetch_one(memory_pool(state))!
 	assert selected_snapshot.try_get[i64]('selected_for_phase2')! == 1
 	assert selected_snapshot.try_get[sqlx.OptionalI64]('selected_for_phase2_source_updated_at')!.value == 100
 }
@@ -984,7 +985,7 @@ fn test_get_phase2_input_selection_uses_current_ranking_after_refreshes() {
 	phase2_claim := state.try_claim_global_phase2_job(clone_thread_id(&owner), 3_600)!
 	assert phase2_claim.kind == .claimed
 	selected_outputs := state.list_stage1_outputs_for_global(2)!
-	assert selected_outputs.map(it.thread_id.value) == [b.value, a.value]
+	assert selected_outputs.map(it.thread_id.str()) == [b.str(), a.str()]
 	assert state.mark_global_phase2_job_succeeded(&phase2_claim.ownership_token, phase2_claim.input_watermark, &selected_outputs)!
 	for fixture in [
 		Stage1SuccessFixture{ thread_id: clone_thread_id(&a), source_updated_at: 102, rollout_slug: 'rollout-a-102' },
@@ -997,9 +998,9 @@ fn test_get_phase2_input_selection_uses_current_ranking_after_refreshes() {
 		assert succeed_output_with_details(state, &fixture.thread_id, &token, fixture.source_updated_at, &raw, &summary, model.borrowed_string_some(&fixture.rollout_slug))
 	}
 	selection := state.get_phase2_input_selection(2, 36_500)!
-	assert selection.map(it.thread_id.value) == [
-		c.value,
-		d.value,
+	assert selection.map(it.thread_id.str()) == [
+		c.str(),
+		d.str(),
 	]
 }
 
@@ -1030,8 +1031,8 @@ fn test_mark_global_phase2_job_succeeded_updates_selected_snapshot_timestamp() {
 	assert state.mark_global_phase2_job_succeeded(&second_phase2_claim.ownership_token, second_phase2_claim.input_watermark, &second_selected_outputs)!
 	selection := state.get_phase2_input_selection(1, 36_500)!
 	assert selection.len == 1
-	assert selection[0].thread_id.value == id.value
-	selected_snapshot := sqlx.query_as('SELECT selected_for_phase2, selected_for_phase2_source_updated_at FROM stage1_outputs WHERE thread_id = ?').bind(id.value.clone()).fetch_one(memory_pool(state))!
+	assert selection[0].thread_id == id
+	selected_snapshot := sqlx.query_as('SELECT selected_for_phase2, selected_for_phase2_source_updated_at FROM stage1_outputs WHERE thread_id = ?').bind(id.str()).fetch_one(memory_pool(state))!
 	assert selected_snapshot.try_get[i64]('selected_for_phase2')! == 1
 	assert selected_snapshot.try_get[sqlx.OptionalI64]('selected_for_phase2_source_updated_at')!.value == 101
 }
@@ -1056,7 +1057,7 @@ fn test_mark_global_phase2_job_succeeded_only_marks_exact_selected_snapshots() {
 	refreshed_slug := 'rollout-101'
 	assert succeed_output_with_details(state, &id, &refreshed_token, 101, &refreshed_raw, &refreshed_summary, model.borrowed_string_some(&refreshed_slug))
 	assert state.mark_global_phase2_job_succeeded(&claim.ownership_token, claim.input_watermark, &selected)!
-	selected_snapshot := sqlx.query_as('SELECT selected_for_phase2, selected_for_phase2_source_updated_at FROM stage1_outputs WHERE thread_id = ?').bind(id.value.clone()).fetch_one(memory_pool(state))!
+	selected_snapshot := sqlx.query_as('SELECT selected_for_phase2, selected_for_phase2_source_updated_at FROM stage1_outputs WHERE thread_id = ?').bind(id.str()).fetch_one(memory_pool(state))!
 	assert selected_snapshot.try_get[i64]('selected_for_phase2')! == 0
 	assert !selected_snapshot.try_get[sqlx.OptionalI64]('selected_for_phase2_source_updated_at')!.has_value
 	selection := state.get_phase2_input_selection(1, 36_500)!
@@ -1082,8 +1083,8 @@ fn test_record_stage1_output_usage_updates_usage_metadata() {
 	assert succeed_output_with_details(state, &b, &token_b, 101, &raw_b, &summary_b, model.borrowed_string_none())
 	ids := [clone_thread_id(&a), clone_thread_id(&a), clone_thread_id(&b), missing]
 	assert state.record_stage1_output_usage(&ids)! == 3
-	usage_a := sqlx.query('SELECT usage_count, last_usage FROM stage1_outputs WHERE thread_id = ?').bind(a.value.clone()).fetch_one(memory_pool(state))!
-	usage_b := sqlx.query('SELECT usage_count, last_usage FROM stage1_outputs WHERE thread_id = ?').bind(b.value.clone()).fetch_one(memory_pool(state))!
+	usage_a := sqlx.query('SELECT usage_count, last_usage FROM stage1_outputs WHERE thread_id = ?').bind(a.str()).fetch_one(memory_pool(state))!
+	usage_b := sqlx.query('SELECT usage_count, last_usage FROM stage1_outputs WHERE thread_id = ?').bind(b.str()).fetch_one(memory_pool(state))!
 	assert usage_a.try_get[i64]('usage_count')! == 2
 	assert usage_b.try_get[i64]('usage_count')! == 1
 	last_usage_a := usage_a.try_get[i64]('last_usage')!
@@ -1113,11 +1114,11 @@ fn test_get_phase2_input_selection_prioritizes_usage_count_then_recent_usage() {
 		UsageUpdateFixture{ thread_id: clone_thread_id(&b), usage_count: i64(5), last_usage: now - 86_400 },
 		UsageUpdateFixture{ thread_id: clone_thread_id(&c), usage_count: i64(1), last_usage: now - 3_600 },
 	] {
-		sqlx.query('UPDATE stage1_outputs SET usage_count = ?, last_usage = ? WHERE thread_id = ?').bind(fixture.usage_count).bind(fixture.last_usage).bind(fixture.thread_id.value).execute(memory_pool(state))!
+		sqlx.query('UPDATE stage1_outputs SET usage_count = ?, last_usage = ? WHERE thread_id = ?').bind(fixture.usage_count).bind(fixture.last_usage).bind(fixture.thread_id.str()).execute(memory_pool(state))!
 	}
 	assert state.get_phase2_input_selection( /* n */
 	1, /* max_unused_days */
-		30)![0].thread_id.value == b.value
+		30)![0].thread_id == b
 }
 
 fn test_get_phase2_input_selection_excludes_stale_used_memories_but_keeps_fresh_never_used() {
@@ -1141,11 +1142,11 @@ fn test_get_phase2_input_selection_excludes_stale_used_memories_but_keeps_fresh_
 		UsageUpdateFixture{ thread_id: clone_thread_id(&b), usage_count: sqlx.Null{}, last_usage: sqlx.Null{} },
 		UsageUpdateFixture{ thread_id: clone_thread_id(&c), usage_count: i64(1), last_usage: now - 86_400 },
 	] {
-		sqlx.query('UPDATE stage1_outputs SET usage_count = ?, last_usage = ? WHERE thread_id = ?').bind(fixture.usage_count).bind(fixture.last_usage).bind(fixture.thread_id.value).execute(memory_pool(state))!
+		sqlx.query('UPDATE stage1_outputs SET usage_count = ?, last_usage = ? WHERE thread_id = ?').bind(fixture.usage_count).bind(fixture.last_usage).bind(fixture.thread_id.str()).execute(memory_pool(state))!
 	}
-	assert state.get_phase2_input_selection(3, 30)!.map(it.thread_id.value) == [
-		b.value,
-		c.value,
+	assert state.get_phase2_input_selection(3, 30)!.map(it.thread_id.str()) == [
+		b.str(),
+		c.str(),
 	]
 }
 
@@ -1158,11 +1159,11 @@ fn test_get_phase2_input_selection_prefers_recent_thread_updates_over_recent_gen
 	insert_test_thread(state, &newer, 200, os.join_path(state.sqlite.home(), 'workspace-newer'))
 	assert succeed_output(state, &older, &owner, 100, 'summary-older')
 	assert succeed_output(state, &newer, &owner, 200, 'summary-newer')
-	sqlx.query('UPDATE stage1_outputs SET generated_at = ? WHERE thread_id = ?').bind(i64(300)).bind(older.value.clone()).execute(memory_pool(state))!
-	sqlx.query('UPDATE stage1_outputs SET generated_at = ? WHERE thread_id = ?').bind(i64(150)).bind(newer.value.clone()).execute(memory_pool(state))!
+	sqlx.query('UPDATE stage1_outputs SET generated_at = ? WHERE thread_id = ?').bind(i64(300)).bind(older.str()).execute(memory_pool(state))!
+	sqlx.query('UPDATE stage1_outputs SET generated_at = ? WHERE thread_id = ?').bind(i64(150)).bind(newer.str()).execute(memory_pool(state))!
 	selection := state.get_phase2_input_selection(1, 36_500)!
 	assert selection.len == 1
-	assert selection[0].thread_id.value == newer.value
+	assert selection[0].thread_id == newer
 	assert selection[0].source_updated_at.unix() == 200
 }
 
@@ -1182,15 +1183,15 @@ fn test_prune_stage1_outputs_for_retention_prunes_stale_unselected_rows_only() {
 	assert succeed_output(state, &stale_used, &owner, now - 50 * 86_400, 'stale-used')
 	assert succeed_output(state, &stale_selected, &owner, now - 45 * 86_400, 'stale-selected')
 	assert succeed_output(state, &fresh_used, &owner, now - 10 * 86_400, 'fresh-used')
-	sqlx.query('UPDATE stage1_outputs SET usage_count = ?, last_usage = ? WHERE thread_id = ?').bind(i64(3)).bind(now - 40 * 86_400).bind(stale_used.value.clone()).execute(memory_pool(state))!
-	sqlx.query('UPDATE stage1_outputs SET selected_for_phase2 = 1, selected_for_phase2_source_updated_at = source_updated_at WHERE thread_id = ?').bind(stale_selected.value.clone()).execute(memory_pool(state))!
-	sqlx.query('UPDATE stage1_outputs SET usage_count = ?, last_usage = ? WHERE thread_id = ?').bind(i64(8)).bind(now - 2 * 86_400).bind(fresh_used.value.clone()).execute(memory_pool(state))!
+	sqlx.query('UPDATE stage1_outputs SET usage_count = ?, last_usage = ? WHERE thread_id = ?').bind(i64(3)).bind(now - 40 * 86_400).bind(stale_used.str()).execute(memory_pool(state))!
+	sqlx.query('UPDATE stage1_outputs SET selected_for_phase2 = 1, selected_for_phase2_source_updated_at = source_updated_at WHERE thread_id = ?').bind(stale_selected.str()).execute(memory_pool(state))!
+	sqlx.query('UPDATE stage1_outputs SET usage_count = ?, last_usage = ? WHERE thread_id = ?').bind(i64(8)).bind(now - 2 * 86_400).bind(fresh_used.str()).execute(memory_pool(state))!
 	jobs_before := sqlx.query_scalar[i64]("SELECT COUNT(*) FROM jobs WHERE kind = 'memory_stage1'").fetch_one(memory_pool(state))!
 	assert state.prune_stage1_outputs_for_retention( /* max_unused_days */
 	30, /* limit */
 		100)! == 2
 	remaining := sqlx.query_scalar[string]('SELECT thread_id FROM stage1_outputs ORDER BY thread_id').fetch_all(memory_pool(state))!
-	mut expected := [fresh_used.value.clone(), stale_selected.value.clone()]
+	mut expected := [fresh_used.str(), stale_selected.str()]
 	expected.sort()
 	assert remaining == expected
 	jobs_after := sqlx.query_scalar[i64]("SELECT COUNT(*) FROM jobs WHERE kind = 'memory_stage1'").fetch_one(memory_pool(state))!
@@ -1356,5 +1357,5 @@ fn test_borrowed_memory_apis_preserve_owners() {
 	ids := [clone_thread_id(&id)]
 	assert state.record_stage1_output_usage(&ids)! == 1
 	assert state.record_stage1_output_usage(&ids)! == 1
-	assert ids[0].value == id.value
+	assert ids[0] == id
 }

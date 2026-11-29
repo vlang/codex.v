@@ -871,14 +871,21 @@ pub fn (communication &InterAgentCommunication) to_model_input_item() ResponseIt
 		}
 		content << AgentMessageInputContent{
 			kind:              'encrypted_content'
-			encrypted_content: encrypted_content
+			encrypted_content: encrypted_content.clone()
 		}
 	} else {
-		content << AgentMessageInputContent{ kind: 'input_text', text: communication.content }
+		content << AgentMessageInputContent{ kind: 'input_text', text: communication.content.clone() }
 	}
 	mut item_id := ?string(none)
 	if id := communication.id {
-		item_id = id.value
+		item_id = id.str()
+	}
+	// The source clones this optional metadata as well. The existing models
+	// projection owns only turn_id; clone that represented resource here while
+	// the remaining metadata fields stay with their untranslated source owner.
+	mut metadata := ?InternalChatMessageMetadataPassthrough(none)
+	if value := communication.internal_chat_message_metadata_passthrough {
+		metadata = InternalChatMessageMetadataPassthrough{ turn_id: value.turn_id.clone() }
 	}
 	return ResponseItem{
 		kind:                                       'agent_message'
@@ -886,7 +893,7 @@ pub fn (communication &InterAgentCommunication) to_model_input_item() ResponseIt
 		author:                                     communication.author.str()
 		recipient:                                  communication.recipient.str()
 		content:                                    content
-		internal_chat_message_metadata_passthrough: communication.internal_chat_message_metadata_passthrough
+		internal_chat_message_metadata_passthrough: metadata
 	}
 }
 
@@ -2698,7 +2705,7 @@ pub:
 pub fn default_session_meta() SessionMeta {
 	id := ThreadId{}
 	return SessionMeta{
-		session_id:   SessionId{ value: id.value }
+		session_id:   SessionId.from_thread_id(id)
 		id:           id
 		source:       SessionSource{ source_kind: .vscode }
 		history_mode: .legacy
@@ -3332,7 +3339,23 @@ pub:
 }
 
 pub fn session_configured_event_from_json(encoded string) !SessionConfiguredEvent {
-	mut decoded := json2.decode[SessionConfiguredEventWire](encoded)!
+	decoded := json2.decode[SessionConfiguredEventWire](encoded)!
+	// The source Wire deserializes each identifier through its String visitor.
+	// V's json2 struct decoder does not invoke these concrete identifier codecs,
+	// so retain strings in the private DTO and validate before permission fallback.
+	session_id := SessionId.from_string(&decoded.session_id)!
+	mut parsed_thread_id := ?ThreadId(none)
+	if value := decoded.thread_id {
+		parsed_thread_id = ThreadId.from_string(&value)!
+	}
+	mut forked_from_id := ?ThreadId(none)
+	if value := decoded.forked_from_id {
+		forked_from_id = ThreadId.from_string(&value)!
+	}
+	mut parent_thread_id := ?ThreadId(none)
+	if value := decoded.parent_thread_id {
+		parent_thread_id = ThreadId.from_string(&value)!
+	}
 	mut permission_profile := PermissionProfile{}
 	if profile := decoded.permission_profile {
 		permission_profile = profile
@@ -3343,16 +3366,16 @@ pub fn session_configured_event_from_json(encoded string) !SessionConfiguredEven
 	} else {
 		return error('missing field `permission_profile`')
 	}
-	thread_id := if value := decoded.thread_id {
+	thread_id := if value := parsed_thread_id {
 		value
 	} else {
-		ThreadId{ value: decoded.session_id.value }
+		session_id.into_thread_id()
 	}
 	return SessionConfiguredEvent{
-		session_id:                decoded.session_id
+		session_id:                session_id
 		thread_id:                 thread_id
-		forked_from_id:            decoded.forked_from_id
-		parent_thread_id:          decoded.parent_thread_id
+		forked_from_id:            forked_from_id
+		parent_thread_id:          parent_thread_id
 		thread_source:             decoded.thread_source
 		thread_name:               decoded.thread_name
 		model:                     decoded.model
@@ -3375,10 +3398,10 @@ pub fn SessionConfiguredEvent.deserialize(encoded string) !SessionConfiguredEven
 }
 
 struct SessionConfiguredEventWire {
-	session_id         SessionId
-	thread_id          ?ThreadId
-	forked_from_id     ?ThreadId
-	parent_thread_id   ?ThreadId
+	session_id         string @[required]
+	thread_id          ?string
+	forked_from_id     ?string
+	parent_thread_id   ?string
 	thread_source      ?ThreadSource
 	thread_name        ?string
 	model              string

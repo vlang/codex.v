@@ -588,7 +588,7 @@ fn clone_thread_config_snapshot(snapshot &ThreadConfigSnapshot) ThreadConfigSnap
 		ephemeral:                 snapshot.ephemeral
 		history_mode:              snapshot.history_mode
 		parent_thread_id:          if id := snapshot.parent_thread_id {
-			codex_protocol.ThreadId{ value: id.value.clone() }
+			id.clone()
 		} else {
 			none
 		}
@@ -678,6 +678,9 @@ pub:
 	loaded_thread_ids           []codex_protocol.ThreadId
 	threads                     []CodexThread
 	local_environment_available bool = true
+	// core/src/thread_manager.rs::default_thread_id_generator. The function
+	// value retains the source's injectable generator; IDs are inline Copy UUIDs.
+	thread_id_generator fn () codex_protocol.ThreadId = codex_protocol.ThreadId.new
 }
 
 // STUB: EnvironmentManager is owned by codex-core/environment.rs.
@@ -702,9 +705,11 @@ pub fn (manager &EnvironmentManager) try_local_environment() ?LocalEnvironment {
 	return none
 }
 
-// STUB: ThreadManager reserves a fresh persistent id before store metadata staging.
+// Allocates a thread ID before startup so a caller can associate host-owned state with it.
+// core/src/thread_manager.rs::ThreadManager::reserve_thread_id delegates to its
+// configured generator; the manager's other runtime operations remain separate.
 pub fn (manager &ThreadManager) reserve_thread_id() codex_protocol.ThreadId {
-	return codex_protocol.ThreadId{ value: 'reserved-${manager.loaded_thread_ids.len + 1}' }
+	return manager.thread_id_generator()
 }
 
 // STUB: ThreadManager resolves the configured default environment selection for a workspace.
@@ -812,18 +817,18 @@ pub fn truncate_rollout_before_turn_id(items []codex_thread_store.RolloutItem, t
 // STUB: ThreadManager returns the live thread handle for an id.
 pub fn (manager &ThreadManager) get_thread(thread_id &codex_protocol.ThreadId) !CodexThread {
 	for thread_value in manager.threads {
-		if thread_value.id.value == thread_id.value {
+		if thread_value.id == thread_id {
 			return thread_value
 		}
 	}
-	return error('thread not found: ${thread_id.value}')
+	return error('thread not found: ${thread_id.str()}')
 }
 
 // STUB: ThreadManager snapshots the ids of all currently loaded threads.
 pub fn (manager &ThreadManager) list_thread_ids() []codex_protocol.ThreadId {
 	mut ids := []codex_protocol.ThreadId{cap: manager.loaded_thread_ids.len}
 	for thread_id in manager.loaded_thread_ids {
-		ids << codex_protocol.ThreadId{ value: thread_id.value.clone() }
+		ids << thread_id.clone()
 	}
 	return ids
 }
@@ -858,7 +863,7 @@ pub fn (manager &ThreadManager) move_thread_to_section(thread_id codex_protocol.
 		error_value: CodexErr{
 			kind:      .other
 			message:   'move thread to section requires translated ThreadManager'
-			thread_id: thread_id.value
+			thread_id: thread_id.str()
 		}
 	}
 }
@@ -873,7 +878,7 @@ pub fn (manager &ThreadManager) update_thread_metadata(thread_id codex_protocol.
 		error_value: CodexErr{
 			kind:      .other
 			message:   'update thread metadata requires translated ThreadManager'
-			thread_id: thread_id.value
+			thread_id: thread_id.str()
 		}
 	}
 }

@@ -118,9 +118,9 @@ pub fn (state &ThreadSessionState) clone() ThreadSessionState {
 		paths << (&state.instruction_source_paths[index]).clone()
 	}
 	return ThreadSessionState{
-		thread_id:                 codex_protocol.ThreadId{ value: state.thread_id.value.clone() }
+		thread_id:                 state.thread_id.clone()
 		forked_from_id:            if id := state.forked_from_id {
-			codex_protocol.ThreadId{ value: id.value.clone() }
+			id.clone()
 		} else {
 			none
 		}

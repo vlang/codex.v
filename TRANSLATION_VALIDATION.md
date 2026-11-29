@@ -1,8 +1,81 @@
 # Translation validation
 
-This file records an earlier TUI translation batch. For current compiler setup,
-runtime coverage, validation, and dependency boundaries, see
-[PORTING_STATUS.md](PORTING_STATUS.md).
+This file records validation of the current UUID/protocol continuation and an
+earlier TUI translation batch. Source coverage and remaining runtime boundaries
+are documented in [PORTING_STATUS.md](PORTING_STATUS.md).
+
+## UUID, protocol data, and shell lexer continuation
+
+The compiler is unmodified V `0.5.2`, commit
+`da44f8514f2b787d88c9b6b569e21eae933c3b24`. Codex source remains pinned at
+`8e694e955ae02ca737230a5468c55d5847074072`. UUID is translated from 1.20.0
+(`c3346ddf2a78ecadefbadaa83d22e263342745ca`) and shlex from 1.3.0
+(`4a0724b0b62ef715467875b040a890ce75a8a829`). Native execution is on Linux x86-64.
+
+The seven complete Codex runtime source files retain all 12 original tests.
+The selected UUID dependency owners retain 82 active upstream tests, plus nine
+focused representation/ownership regressions. This includes all 25 original
+invalid-parse fixtures and the four undersized-buffer panic tests. The five
+upstream lexer test functions retain 20 string vectors, 21 byte vectors, both
+line-number tests, and invalid UTF-8 byte behavior.
+
+Additional concrete codec and ownership tests cover account variants/defaults,
+plan unknown/duplicate/missing fields, all user-input payloads, raw invalid UTF-8,
+UUID alias formatting and borrowed Display suffixes, heap-owner reuse, and the
+source clone boundaries in inter-agent model input. The user-input owner has
+12 tests; its checked range shifts and both paste branches are also exercised by
+the three-function prompt integration entry. These are V representation checks,
+not invented upstream tests.
+
+The local repository run exercised 226 test entries: 220 initially passed and
+one Windows-only test was skipped. Five migration failures were then corrected
+and all five entries passed direct reruns. The corrections register the new
+modules in the root import inventory, pass named strings to borrowed parameters,
+use UUID Display instead of the removed string field, and assert the original
+uuid parser diagnostic instead of the old placeholder message. Existing test
+assertions retain their behavior; error checks now compare the exact source
+diagnostic. The final user-input UTF-8 fix also passed its normal and both
+ownership executions.
+
+| Verified gate | Result |
+| --- | --- |
+| Repository formatting and diff whitespace | Passed |
+| Plain `v .`, immediately repeated | Passed |
+| Help/version execution | Passed |
+| Root `v -ownership` build | Passed |
+| Thread/session/response IDs, root aliases, CLI helpers: direct ownership and no-GC ownership | 20 executions passed |
+| UUID: normal, direct ownership, and no-GC ownership | 8 entries in each mode; all direct runtime logs empty |
+| Account, user-input, plan, lexer, and migrated prompt/model-input caller ownership checks | Passed |
+| Windows filesystem and UUID ownership type checks | Passed |
+| Exact current foundation workflow, with GC disabled | All 101 entries passed; zero runtime memory diagnostics |
+
+The exact 101-entry CI foundation loop passed locally with
+`-ownership -d ownership -gc none`. Its first run passed 100 entries and found
+one ownership-checker failure in the existing agent-path test. Rewriting its
+two optional bindings as explicit if-let branches retained all seven assertions,
+including inspection of the original owner after two borrowed calls. The exact
+entry then compiled and ran successfully. The final report preserves both
+attempts and confirms that this was the only V/C source change during the gate.
+Each executable is checked for runtime memory diagnostics as well as exit status. The workflow also verifies the
+root build twice, all repository tests, and the existing root/CLI/status/input
+ownership checks.
+
+An extra whole-program `-ownership -d ownership -gc none` build did not
+complete. The isolated retry was externally terminated with SIGKILL after
+412.76 seconds, at peak RSS 1,883,012 KiB (about 1.80 GiB), without a compiler
+error. This is consistent with a resource limit but does not prove its cause.
+That extra root configuration is not a passing validation result; it is separate
+from the successful plain root build, default-GC ownership build, and all 101
+direct no-GC foundation entries. No compiler, cache-lock, source-exclusion, or
+checker-suppression workaround was applied.
+
+The default executable name follows the checkout directory: the local
+`codex-next` worktree emits `codex-next`, while the standard `codex.v` checkout
+emits `codex.v`. Both plain root build invocations use `v .` without compiler
+patches or source exclusions. Temporary executable outputs are removed after
+validation.
+
+## Earlier TUI translation batch
 
 That batch translated these Rust TUI files, including all declarations,
 comments, and the four original tests in the included test modules:

@@ -114,8 +114,10 @@ fn test_inter_agent_communication_response_input_item_preserves_commentary_phase
 	reviewer := 'reviewer'
 	worker := 'worker'
 	turn_id := 'turn-1'
+	item_prefix := 'amsg'
+	item_suffix := '1'
 	mut communication := InterAgentCommunication{
-		id:               response_item_id_with_suffix('amsg', '1')
+		id:               response_item_id_with_suffix(&item_prefix, &item_suffix)
 		author:           agent_path_root()
 		recipient:        agent_path_root().join(reviewer)!
 		other_recipients: [agent_path_root().join(worker)!]

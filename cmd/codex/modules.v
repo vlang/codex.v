@@ -64,6 +64,8 @@ import codex_protocol.plan_tool as _
 import codex_protocol.realtime as _
 import codex_protocol.request_permissions as _
 import codex_protocol.request_user_input as _
+import codex_protocol.response_item_id as _
+import codex_protocol.session_id as _
 import codex_protocol.response_usage as _
 import codex_protocol.shell_environment as _
 import codex_protocol.thread_id as _

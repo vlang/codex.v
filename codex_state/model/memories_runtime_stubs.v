@@ -68,9 +68,7 @@ pub mut:
 pub fn clone_thread_metadata(item &ThreadMetadata) ThreadMetadata {
 	return ThreadMetadata{
 		originator:         clone_optional_string(&item.originator)
-		id:                 codex_protocol.ThreadId{
-			value: item.id.value.clone()
-		}
+		id:                 item.id.clone()
 		rollout_path:       item.rollout_path.clone()
 		created_at:         item.created_at
 		updated_at:         item.updated_at
@@ -566,9 +564,7 @@ pub:
 // STUB: clone_stage1_output preserves the source model's Clone boundary.
 pub fn clone_stage1_output(output &Stage1Output) Stage1Output {
 	return Stage1Output{
-		thread_id:         codex_protocol.ThreadId{
-			value: output.thread_id.value.clone()
-		}
+		thread_id:         output.thread_id.clone()
 		rollout_path:      output.rollout_path.clone()
 		source_updated_at: output.source_updated_at
 		raw_memory:        output.raw_memory.clone()
