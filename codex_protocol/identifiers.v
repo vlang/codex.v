@@ -1,29 +1,21 @@
 module codex_protocol
 
+import codex_protocol.agent_path
+import codex_protocol.response_usage
 import codex_protocol.thread_id
 
-// STUB: AgentPath is owned by agent_path.rs and will receive its full validation rules later.
-pub struct AgentPath {
-pub:
-	value string
-}
+// protocol/src/lib.rs re-exports the source-owned identifier and metadata.
+pub type AgentPath = agent_path.AgentPath
 
-// STUB: Root agent path constructor.
+// Compatibility spelling for existing callers of the source's root constructor.
 pub fn agent_path_root() AgentPath {
-	return AgentPath{ value: '/root' }
+	return agent_path.AgentPath.root()
 }
 
-// STUB: Validated path joining belongs to agent_path.rs.
-pub fn (path &AgentPath) join(segment &string) !AgentPath {
-	if segment.len == 0 || segment.contains('/') {
-		return error('invalid agent path segment `${*segment}`')
-	}
-	return AgentPath{ value: '${path.value}/${*segment}' }
-}
-
-// STUB: Display formatting belongs to agent_path.rs.
+// V's alias interpolation otherwise adds a type wrapper. Forward the source
+// Display representation explicitly, retaining its owned V string boundary.
 pub fn (path &AgentPath) str() string {
-	return path.value
+	return path.as_str().clone()
 }
 
 // STUB: Response item IDs are validated by response_item_id.rs.
@@ -62,8 +54,4 @@ pub fn (id &ThreadId) str() string {
 	return id.value.clone()
 }
 
-// STUB: Exact upstream response usage metadata belongs to response_usage.rs.
-pub struct ResponseUsageMetadata {
-pub:
-	json string
-}
+pub type ResponseUsageMetadata = response_usage.ResponseUsageMetadata

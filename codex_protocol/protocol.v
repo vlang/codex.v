@@ -833,11 +833,11 @@ pub fn (communication &InterAgentCommunication) to_response_input_item() Respons
 	// owned value explicitly makes that clone boundary visible to `v -ownership`.
 	mut other_recipients := []AgentPath{cap: communication.other_recipients.len}
 	for index in 0 .. communication.other_recipients.len {
-		other_recipients << AgentPath{ value: communication.other_recipients[index].value.clone() }
+		other_recipients << communication.other_recipients[index].clone()
 	}
 	serialized_communication := InterAgentCommunication{
-		author:            AgentPath{ value: communication.author.value.clone() }
-		recipient:         AgentPath{ value: communication.recipient.value.clone() }
+		author:            communication.author.clone()
+		recipient:         communication.recipient.clone()
 		other_recipients:  other_recipients
 		content:           communication.content.clone()
 		encrypted_content: if value := communication.encrypted_content {
@@ -2538,8 +2538,14 @@ pub fn (source &SessionSource) get_agent_role() ?string {
 }
 
 pub fn (source &SessionSource) get_agent_path() ?AgentPath {
-	if subagent := source.sub_agent {
-		return subagent.agent_path
+	if source.source_kind == .sub_agent {
+		if subagent := source.sub_agent {
+			if subagent.source_kind == .thread_spawn {
+				if path := subagent.agent_path {
+					return path.clone()
+				}
+			}
+		}
 	}
 	return none
 }

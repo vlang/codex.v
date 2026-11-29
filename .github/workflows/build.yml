@@ -60,6 +60,8 @@ jobs:
           for entry in \
             codex_utils_cli/*_test.v \
             codex_utils_elapsed/*_test.v \
+            codex_utils_json_to_toml/*_test.v \
+            codex_utils_redacted_string/*_test.v \
             codex_utils_string/*_test.v \
             codex_utils_output_truncation/*_test.v \
             codex_utils_stream_parser/*_test.v \
@@ -70,9 +72,13 @@ jobs:
             codex_install_context/*_test.v \
             codex_http_client/*_test.v \
             codex_protocol/auth/*_test.v \
+            codex_protocol/agent_path/*_test.v \
+            codex_protocol/response_usage/*_test.v \
             codex_protocol/tool_name/*_test.v \
             codex_protocol/models/function_call_output*_test.v \
             codex_protocol/truncation_policy_test.v \
+            codex_protocol/updates_codec_ownership_test.v \
+            codex_app_server/request_processors/agent_path_test.v \
             codex_terminal_detection/terminal_detection_test.v \
             codex_login/*_test.v \
             codex_login/auth/*_test.v \
@@ -82,10 +88,13 @@ jobs:
             chrono/token_data_test.v \
             dunce/*_test.v \
             semver/*_test.v \
+            serde_json/success_page_test.v \
             shlex/*_test.v \
             std_fs/path_utils_stubs_test.v \
             std_path/absolute_path_native_test.v \
             tempfile/*_test.v \
+            url/success_page_test.v \
+            urlencoding/success_page_test.v \
             zstd/stream/*_test.v
           do
             output="$RUNNER_TEMP/ownership-${entry//\//_}"
