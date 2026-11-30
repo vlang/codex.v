@@ -7,6 +7,11 @@
 #if defined(_WIN32)
 #include <windows.h>
 #include <shlobj.h>
+// COM headers define `interface` as a C shorthand. Keep that SDK macro from
+// rewriting ordinary field names in the V-generated declarations that follow.
+#ifdef interface
+#undef interface
+#endif
 #else
 #include <unistd.h>
 #include <pwd.h>
