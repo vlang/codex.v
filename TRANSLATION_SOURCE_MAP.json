@@ -1,0 +1,1116 @@
+{
+  "schema_version": 1,
+  "scope": "Continuation after PR #5: four complete Codex concrete runtime owners plus explicitly selected dependency operations and caller migrations. This is a source map, not a repository-wide completion or validation report.",
+  "translation_repository": "https://github.com/vlang/codex.v",
+  "baseline": {
+    "pull_request": 5,
+    "squash_commit": "59328a6f94ea19098850ad0ee5a89ad7f9519fbf",
+    "commit_url": "https://github.com/vlang/codex.v/commit/59328a6f94ea19098850ad0ee5a89ad7f9519fbf"
+  },
+  "path_convention": "v_* and fixture/license paths are relative to this repository; source paths are relative to the named upstream repository and carry pinned commit URLs.",
+  "source_repositories": {
+    "codex": {
+      "repository": "https://github.com/openai/codex",
+      "commit": "8e694e955ae02ca737230a5468c55d5847074072",
+      "workspace_root": "codex-rs",
+      "commit_url": "https://github.com/openai/codex/commit/8e694e955ae02ca737230a5468c55d5847074072"
+    },
+    "serde_json": {
+      "repository": "https://github.com/serde-rs/json",
+      "commit": "4f6dbfac79647d032b0997b5ab73022340c6dab7",
+      "version": "1.0.149",
+      "commit_url": "https://github.com/serde-rs/json/commit/4f6dbfac79647d032b0997b5ab73022340c6dab7"
+    },
+    "serde": {
+      "repository": "https://github.com/serde-rs/serde",
+      "commit": "a866b336f14aa57a07f0d0be9f8762746e64ecb4",
+      "version": "1.0.228",
+      "commit_url": "https://github.com/serde-rs/serde/commit/a866b336f14aa57a07f0d0be9f8762746e64ecb4"
+    },
+    "rust": {
+      "repository": "https://github.com/rust-lang/rust",
+      "commit": "59807616e1fa2540724bfbac14d7976d7e4a3860",
+      "version": "1.95.0",
+      "commit_url": "https://github.com/rust-lang/rust/commit/59807616e1fa2540724bfbac14d7976d7e4a3860"
+    }
+  },
+  "source_totals": {
+    "complete_codex_runtime_files": 4,
+    "codex_source_lines": 805,
+    "original_codex_tests": 3
+  },
+  "runtime_owners": [
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/protocol/src/mcp.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/mcp.rs",
+        "lines": 551
+      },
+      "v_module": "codex_protocol.mcp",
+      "v_directory": "codex_protocol/mcp",
+      "status": "complete concrete runtime owner with the shared boundaries listed below",
+      "scope": "All source declarations, functions, and concrete runtime derives; source schema/TS metadata retained without claiming generators.",
+      "source_declarations": [
+        "McpServerConnectionStatus",
+        "OPENAI_ELICITATION_EXTENSION_ID",
+        "OPENAI_FORM_EXTENSION_ID",
+        "OPENAI_STANDARD_FORM_INPUT_EXTENSION_ID",
+        "MCP_APP_UI_EXTENSION_ID",
+        "CONFIRMATION_POLICIES_META_KEY",
+        "McpResourceOriginCheckpoint",
+        "McpResourceOrigin",
+        "MCP_CLIENT_ONLY_EXTENSION_IDS",
+        "ClientMcpExtensions",
+        "RequestId",
+        "McpServerInfo",
+        "Tool",
+        "Resource",
+        "ResourceContent",
+        "ResourceTemplate",
+        "CallToolResult",
+        "ToolSerde",
+        "ResourceSerde",
+        "ResourceTemplateSerde"
+      ],
+      "source_functions_including_tests": [
+        "is_node_repl_backed_server",
+        "is_node_repl_backed_tool",
+        "new",
+        "contains",
+        "get",
+        "for_mcp_servers",
+        "iter",
+        "fmt",
+        "deserialize_lossy_opt_i64",
+        "from",
+        "from",
+        "from",
+        "from_mcp_value",
+        "from_mcp_value",
+        "from_mcp_value",
+        "node_repl_backed_tool_recognizes_namespaces_and_legacy_names",
+        "client_mcp_extensions_for_mcp_servers_excludes_client_only_extensions",
+        "resource_size_deserializes_without_narrowing"
+      ],
+      "source_comment_lines": 37,
+      "source_tests": {
+        "count": 3,
+        "names": [
+          "node_repl_backed_tool_recognizes_namespaces_and_legacy_names",
+          "client_mcp_extensions_for_mcp_servers_excludes_client_only_extensions",
+          "resource_size_deserializes_without_narrowing"
+        ]
+      },
+      "v_implementation_files": [
+        "codex_protocol/mcp/adapters.v",
+        "codex_protocol/mcp/derive.v",
+        "codex_protocol/mcp/helpers.v",
+        "codex_protocol/mcp/mcp.v",
+        "codex_protocol/mcp/serialize.v"
+      ],
+      "v_test_files": [
+        "codex_protocol/mcp/derive_test.v",
+        "codex_protocol/mcp/mcp_test.v",
+        "codex_protocol/mcp/ownership_test.v",
+        "codex_protocol/mcp/serialize_test.v"
+      ],
+      "new_stub_markers": 0,
+      "remaining_stub_markers_in_owner": 0,
+      "boundaries": [
+        "Concrete runtime operations are translated; general JsonSchema and TypeScript generator runtimes are not.",
+        "Raw-field adapters still prevalidate complete syntax before typed visitation; complete streaming error priority and nested outer-input position rebasing are unfinished."
+      ],
+      "representation_mappings": {
+        "RequestId": "wrapper over String/i64 payload sum; typed constructors preserve untagged Serde",
+        "ResourceContent": "wrapper over Text/Blob payload sum; text-first untagged visitor",
+        "ClientMcpExtensions.new": "generic IntoIterator boundary with V array adapter and consuming collection",
+        "ClientMcpExtensions.get": "owner-retaining BorrowedValue for Option<&Value>",
+        "ClientMcpExtensions.iter": "borrowed settings plus owned V key snapshot; unspecified HashMap order preserved",
+        "deserialize_lossy_opt_i64": "Result<DecodedOptionalI64> preserves independent Result and Option",
+        "From<ToolSerde/ResourceSerde/ResourceTemplateSerde>": "typed consuming from_serde constructors"
+      },
+      "behavior": [
+        "Explicit namespace takes precedence over the legacy flat tool name for Node REPL-backed classification.",
+        "Client extension collection consumes entries; for_mcp_servers excludes source client-only extension IDs.",
+        "RequestId retains untagged string/i64 payloads and source Display/Hash dispatch.",
+        "ResourceContent tries text before blob in its untagged visitor.",
+        "Wire-shaped adapters preserve aliases, defaults, omitted optionals and checked lossy resource size."
+      ]
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/protocol/src/dynamic_tools.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/dynamic_tools.rs",
+        "lines": 175
+      },
+      "v_module": "codex_protocol.dynamic_tools",
+      "v_directory": "codex_protocol/dynamic_tools",
+      "status": "complete concrete runtime owner with the shared boundaries listed below",
+      "scope": "All source declarations, functions, and concrete runtime derives; source schema/TS metadata retained without claiming generators.",
+      "source_declarations": [
+        "DynamicToolSpec",
+        "DynamicToolFunctionSpec",
+        "DynamicToolNamespaceSpec",
+        "DynamicToolNamespaceTool",
+        "DynamicToolCallRequest",
+        "DynamicToolResponse",
+        "DynamicToolCallOutputContentItem",
+        "LegacyDynamicToolSpec"
+      ],
+      "source_functions_including_tests": [
+        "normalize_dynamic_tool_specs",
+        "group_dynamic_tools_by_namespace",
+        "deserialize_dynamic_tool_specs"
+      ],
+      "source_comment_lines": 2,
+      "source_tests": {
+        "count": 0,
+        "names": []
+      },
+      "v_implementation_files": [
+        "codex_protocol/dynamic_tools/derive.v",
+        "codex_protocol/dynamic_tools/deserialize.v",
+        "codex_protocol/dynamic_tools/deserialize_enums.v",
+        "codex_protocol/dynamic_tools/deserialize_input.v",
+        "codex_protocol/dynamic_tools/dynamic_tools.v",
+        "codex_protocol/dynamic_tools/output_content.v",
+        "codex_protocol/dynamic_tools/output_content_json.v",
+        "codex_protocol/dynamic_tools/serialize.v"
+      ],
+      "v_test_files": [
+        "codex_protocol/dynamic_tools/dynamic_tools_test.v",
+        "codex_protocol/dynamic_tools/ownership_test.v"
+      ],
+      "new_stub_markers": 0,
+      "remaining_stub_markers_in_owner": 0,
+      "boundaries": [
+        "Concrete runtime operations are translated; general JsonSchema and TypeScript generator runtimes are not.",
+        "Raw-field adapters still prevalidate complete syntax before typed visitation; complete streaming error priority and nested outer-input position rebasing are unfinished."
+      ],
+      "source_attributes": [
+        "#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, JsonSchema, TS)]",
+        "#[serde(tag = \"type\", rename_all = \"camelCase\")]",
+        "#[ts(tag = \"type\", export_to = \"v2/\")]",
+        "#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, JsonSchema, TS)]",
+        "#[serde(rename_all = \"camelCase\")]",
+        "#[ts(export_to = \"v2/\")]",
+        "#[serde(default, skip_serializing_if = \"std::ops::Not::not\")]",
+        "#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, JsonSchema, TS)]",
+        "#[serde(rename_all = \"camelCase\")]",
+        "#[ts(export_to = \"v2/\")]",
+        "#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, JsonSchema, TS)]",
+        "#[serde(tag = \"type\", rename_all = \"camelCase\")]",
+        "#[ts(tag = \"type\", export_to = \"v2/\")]",
+        "#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, JsonSchema, TS)]",
+        "#[serde(rename_all = \"camelCase\")]",
+        "#[serde(default)]",
+        "#[serde(default)]",
+        "#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, JsonSchema, TS)]",
+        "#[serde(rename_all = \"camelCase\")]",
+        "#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, JsonSchema, TS)]",
+        "#[serde(tag = \"type\", rename_all = \"camelCase\")]",
+        "#[ts(tag = \"type\")]",
+        "#[serde(rename_all = \"camelCase\")]",
+        "#[serde(rename_all = \"camelCase\")]",
+        "#[serde(rename_all = \"camelCase\")]",
+        "#[derive(Deserialize)]",
+        "#[serde(rename_all = \"camelCase\")]"
+      ],
+      "representation_mappings": [
+        "Explicit tag and typed payloads for Rust payload enums; only active payload participates in clone, equality, serde and Debug.",
+        "Named tuple NamespacedDynamicTool preserves owned Option<String> and function; OptionalDynamicToolSpecs preserves Result<Option<Vec<...>>>.",
+        "Two private visitor input forms preserve duplicate fields in JSON text while consuming owned JSON Value payloads without a JSON round trip.",
+        "Raw nested visitors carry parent_depth into Value/Content parsing; source recursion limit is preserved for known fields while IgnoredAny remains iterative.",
+        "The source mutable indexed enum payload borrow uses a private mut-parameter append helper, without cloning the containing array or unsafe code.",
+        "Debug dispatch uses caller-supplied Rust-shaped formatter builders; no replacement debug formatting algorithm.",
+        "Schema and TS declaration metadata retained; general generator runtimes are outside the concrete runtime translation."
+      ],
+      "behavior": [
+        "Reject mixed canonical and legacy tool representations, including legacy fields nested in namespace tools.",
+        "Prefer explicit deferLoading to the inverse exposeToContext fallback; default to false when both are absent.",
+        "Group functions by namespace in first-occurrence order and preserve the order within each namespace.",
+        "Retain request defaults, namespace option state, all three output content variants and explicit optional tool field decoding.",
+        "Consume owned Value payloads into fields without a serialize/parse round trip."
+      ]
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/protocol/src/realtime.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/realtime.rs",
+        "lines": 59
+      },
+      "v_module": "codex_protocol.realtime",
+      "v_directory": "codex_protocol/realtime",
+      "status": "complete concrete runtime owner with the shared boundaries listed below",
+      "scope": "All source declarations and concrete runtime derives; source schema/TS metadata retained without claiming generators.",
+      "source_declarations": [
+        "RealtimeItem",
+        "RealtimeItemContent",
+        "RealtimeSessionOutcome",
+        "RealtimeTranscriptRole",
+        "BemItemPresentation"
+      ],
+      "source_functions_including_tests": [],
+      "source_comment_lines": 3,
+      "source_tests": {
+        "count": 0,
+        "names": []
+      },
+      "v_implementation_files": [
+        "codex_protocol/realtime/derive.v",
+        "codex_protocol/realtime/realtime.v",
+        "codex_protocol/realtime/serialize.v"
+      ],
+      "v_test_files": [
+        "codex_protocol/realtime/ownership_test.v",
+        "codex_protocol/realtime/realtime_test.v"
+      ],
+      "additional_mapping_test_names": [
+        "test_repeated_serde_clone_equality_and_debug_borrow_heap_owned_realtime_values",
+        "test_debug_variant_dispatch_and_errors_preserve_source_names",
+        "test_sum_equality_distinguishes_variants_payloads_and_consuming_boundaries",
+        "test_all_realtime_variants_round_trip_with_flattened_source_wire_shape",
+        "test_internal_enum_sequences_and_buffered_identifiers_follow_serde_visitors",
+        "test_realtime_field_requirements_duplicates_and_sequence_lengths",
+        "test_presentation_range_null_and_content_number_behavior",
+        "test_unit_enum_codecs_and_buffered_map_rejection",
+        "test_content_unknown_fields_and_strings_are_buffered_with_utf8_validation"
+      ],
+      "new_stub_markers": 0,
+      "remaining_stub_markers_in_owner": 0,
+      "boundaries": [
+        "Concrete runtime operations are translated; general JsonSchema and TypeScript generator runtimes are not.",
+        "Raw-field adapters still prevalidate complete syntax before typed visitation; complete streaming error priority and nested outer-input position rebasing are unfinished."
+      ],
+      "behavior": [
+        "Flatten RealtimeItem content into the outer object with snake_case internal tags.",
+        "Preserve all transcript, promoted-item and session lifecycle variants plus transcript roles and outcomes.",
+        "Keep standalone internal-enum sequence decoding separate from flattened outer-map decoding.",
+        "Preserve buffered integer classification and full u32 range for inline visualization indexes."
+      ]
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/protocol/src/memory_citation.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/memory_citation.rs",
+        "lines": 20
+      },
+      "v_module": "codex_protocol.memory_citation",
+      "v_directory": "codex_protocol/memory_citation",
+      "status": "complete concrete runtime owner with the shared boundaries listed below",
+      "scope": "All source declarations and concrete runtime derives; source schema/TS metadata retained without claiming generators.",
+      "source_declarations": [
+        "MemoryCitation",
+        "MemoryCitationEntry"
+      ],
+      "source_functions_including_tests": [],
+      "source_comment_lines": 0,
+      "source_tests": {
+        "count": 0,
+        "names": []
+      },
+      "v_implementation_files": [
+        "codex_protocol/memory_citation/derive.v",
+        "codex_protocol/memory_citation/memory_citation.v",
+        "codex_protocol/memory_citation/serialize.v"
+      ],
+      "v_test_files": [
+        "codex_protocol/memory_citation/memory_citation_test.v",
+        "codex_protocol/memory_citation/ownership_test.v"
+      ],
+      "additional_mapping_test_names": [
+        "test_runtime_serde_preserves_arrays_camel_case_and_full_u32_values",
+        "test_required_fields_duplicates_nulls_and_sequence_lengths",
+        "test_u32_visitor_preserves_range_and_direct_number_classification",
+        "test_unknown_fields_are_ignored_and_known_strings_require_utf8",
+        "test_clone_codecs_and_debug_retain_heap_owned_citation_arrays",
+        "test_equality_preserves_all_entry_fields_and_vector_order"
+      ],
+      "new_stub_markers": 0,
+      "remaining_stub_markers_in_owner": 0,
+      "boundaries": [
+        "Concrete runtime operations are translated; general JsonSchema and TypeScript generator runtimes are not.",
+        "Raw-field adapters still prevalidate complete syntax before typed visitation; complete streaming error priority and nested outer-input position rebasing are unfinished."
+      ],
+      "behavior": [
+        "Retain camelCase wire fields, required entries and rolloutIds, entry/rollout ordering, and MemoryCitation Default.",
+        "Keep direct u32 visitors for lineStart and lineEnd, including the direct negative-zero rejection.",
+        "Preserve map/sequence visitors, duplicate-field detection, Clone, Eq and source-shaped Debug dispatch."
+      ]
+    }
+  ],
+  "selected_dependency_surfaces": [
+    {
+      "id": "serde_json_value_content_decode",
+      "status": "selected concrete dependency surface",
+      "source_files": [
+        {
+          "repository": "serde_json",
+          "path": "src/de.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/de.rs"
+        },
+        {
+          "repository": "serde_json",
+          "path": "src/read.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/read.rs"
+        },
+        {
+          "repository": "serde_json",
+          "path": "src/value/de.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/value/de.rs"
+        },
+        {
+          "repository": "serde_json",
+          "path": "src/number.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/number.rs"
+        },
+        {
+          "repository": "serde",
+          "path": "serde/src/private/de.rs",
+          "url": "https://github.com/serde-rs/serde/blob/a866b336f14aa57a07f0d0be9f8762746e64ecb4/serde/src/private/de.rs"
+        }
+      ],
+      "source_items": [
+        "Deserializer::deserialize_any; SeqAccess and MapAccess",
+        "StrRead/SliceRead string and escape operations",
+        "ValueVisitor and its first-key NumberFromString/BoxedFromString classification",
+        "Serde ContentVisitor and tagged-content buffering",
+        "arbitrary_precision parse_any_number and NumberDeserializer"
+      ],
+      "feature_selection": {
+        "arbitrary_precision": {
+          "repository": "codex",
+          "path": "codex-rs/exec-server-protocol/Cargo.toml",
+          "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/exec-server-protocol/Cargo.toml"
+        },
+        "raw_value": {
+          "repository": "codex",
+          "path": "codex-rs/exec-server-protocol/Cargo.toml",
+          "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/exec-server-protocol/Cargo.toml"
+        },
+        "preserve_order": {
+          "repository": "codex",
+          "path": "codex-rs/tui/Cargo.toml",
+          "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/tui/Cargo.toml"
+        }
+      },
+      "v_implementation_files": [
+        "serde_json/value_decode.v",
+        "serde_json/number_decode.v",
+        "serde_json/success_page.v",
+        "serde_json/output_content.v",
+        "serde_json/text_formatting_stubs.v"
+      ],
+      "behavior": [
+        "Value objects replace duplicate keys at their original insertion position; Content maps preserve duplicate pairs.",
+        "Value recognizes first-key private Number and RawValue representations; Content keeps the same keys as ordinary map entries.",
+        "Value keeps arbitrary-precision number text and source exponent normalization; -0 becomes integer zero.",
+        "Content receives bounded signed/unsigned integer visitors; decimal/exponent/unbounded tokens become private Number maps.",
+        "Explicit-depth retained-Value entry points carry the caller's recursion budget; string decoding enforces its UTF-8/surrogate rules."
+      ],
+      "v_test_files": [
+        "serde_json/value_source_test.v",
+        "serde_json/value_visitor_test.v",
+        "serde_json/number_error_test.v",
+        "serde_json/success_page_test.v"
+      ],
+      "fixtures": [
+        "serde_json/fixtures/value_source_cases.json"
+      ],
+      "boundaries": [
+        "The public generic Serde visitor/reader ecosystem is not translated.",
+        "RawJsonValue/RawJsonField prevalidation and nested position rebasing remain separate incomplete adapters.",
+        "raw_value feature handling here is the selected Value visitor path, not the full RawValue API."
+      ]
+    },
+    {
+      "id": "serde_json_typed_numbers_and_errors",
+      "status": "selected concrete dependency surface",
+      "source_files": [
+        {
+          "repository": "serde_json",
+          "path": "src/de.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/de.rs"
+        },
+        {
+          "repository": "serde_json",
+          "path": "src/number.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/number.rs"
+        },
+        {
+          "repository": "serde_json",
+          "path": "src/error.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/error.rs"
+        },
+        {
+          "repository": "serde_json",
+          "path": "src/read.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/read.rs"
+        },
+        {
+          "repository": "serde",
+          "path": "serde_core/src/de/impls.rs",
+          "url": "https://github.com/serde-rs/serde/blob/a866b336f14aa57a07f0d0be9f8762746e64ecb4/serde_core/src/de/impls.rs"
+        }
+      ],
+      "source_items": [
+        "Deserializer::deserialize_number; parse_integer/decimal/exponent and overflow paths",
+        "Number::from_str; Number/Value numeric accessors and string-based arbitrary_precision equality",
+        "Serde numeric visitors used by the concrete i64/u64/u32/usize callers",
+        "ErrorCode, Error category/Display, reader positions and fix_position"
+      ],
+      "v_implementation_files": [
+        "serde_json/typed_numbers.v",
+        "serde_json/number_decode.v",
+        "serde_json/value_error.v",
+        "serde_json/value_numbers.v",
+        "serde_json/json_to_toml.v",
+        "serde_json/text_formatting_stubs.v",
+        "serde_json/backend_banners_stubs.v"
+      ],
+      "behavior": [
+        "Direct typed integer visitors use bounded parsing even with arbitrary_precision enabled.",
+        "Typed negative zero and decimal/exponent forms are floating visitors and are rejected as integers; unsigned/signed boundaries remain checked.",
+        "Syntax, EOF and Data failures retain the selected source category and consumed/peeked byte position.",
+        "Number parsing retains its no-surrounding-whitespace contract and source error/remaining-input priority.",
+        "Number as_f64 checks complete conversion and finiteness; arbitrary-precision Number equality retains string spelling."
+      ],
+      "v_test_files": [
+        "serde_json/typed_numbers_test.v",
+        "serde_json/number_error_test.v",
+        "serde_json/value_visitor_test.v",
+        "serde_json/typed_config_test.v",
+        "serde_json/backend_banners_test.v"
+      ],
+      "boundaries": [
+        "Existing format_float maps to V Ryu formatting rather than translating serde_json 1.0.149 zmij.",
+        "Number decimal-to-f64 access maps to C strtod and assumes unchanged numeric locale and nearest-even rounding.",
+        "Complete generic typed-number and custom-deserializer ecosystems are not claimed.",
+        "Nested raw-field error positions are not yet fully rebased to the parent input."
+      ]
+    },
+    {
+      "id": "serde_json_ignored_value",
+      "status": "selected concrete dependency surface",
+      "source_files": [
+        {
+          "repository": "serde_json",
+          "path": "src/de.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/de.rs"
+        },
+        {
+          "repository": "serde_json",
+          "path": "src/read.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/read.rs"
+        }
+      ],
+      "source_items": [
+        "Deserializer::ignore_value",
+        "ignore_integer/ignore_decimal/ignore_exponent",
+        "SliceRead::ignore_str and ignore_escape"
+      ],
+      "v_implementation_files": [
+        "serde_json/ignored_value.v"
+      ],
+      "behavior": [
+        "The explicit frame stack validates ignored JSON without recursively materializing Values.",
+        "Number syntax is scanned without finite numeric conversion.",
+        "Ignored Unicode escapes check escape syntax without validating surrogate pairing.",
+        "Ignored containers do not use the retained Value recursion limit.",
+        "Raw byte input validates UTF-8 when a string or key is visited; IgnoredAny can skip invalid string bytes."
+      ],
+      "v_test_files": [
+        "serde_json/value_source_test.v",
+        "serde_json/value_visitor_test.v"
+      ],
+      "boundaries": [
+        "Calling raw-field adapters still prevalidate the complete value before typed visitor decisions."
+      ]
+    },
+    {
+      "id": "serde_json_value_operations",
+      "status": "selected owned and borrowed dependency operations",
+      "source_files": [
+        {
+          "repository": "serde_json",
+          "path": "src/value/mod.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/value/mod.rs"
+        },
+        {
+          "repository": "serde_json",
+          "path": "src/value/from.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/value/from.rs"
+        },
+        {
+          "repository": "serde_json",
+          "path": "src/value/index.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/value/index.rs"
+        },
+        {
+          "repository": "serde_json",
+          "path": "src/map.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/map.rs"
+        },
+        {
+          "repository": "serde_json",
+          "path": "src/number.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/number.rs"
+        }
+      ],
+      "source_items": [
+        "Value/Number constructors and consuming variant matches",
+        "Value scalar/array/object predicates, accessors, get and indexing",
+        "Mutable array/object views and map insert/extend",
+        "Recursive Value Clone/PartialEq/Eq and Number Clone/Eq/Hash",
+        "Owned JSON array/map iteration and explicit clone boundaries"
+      ],
+      "v_implementation_files": [
+        "serde_json/temporary_structured_request_stubs.v",
+        "serde_json/config_update_stubs.v",
+        "serde_json/ide_context_stubs.v",
+        "serde_json/backend_banners_stubs.v",
+        "serde_json/named_session_lookup_stubs.v",
+        "serde_json/permission_discovery_stubs.v",
+        "serde_json/typed_config_stubs.v",
+        "serde_json/value_numbers.v",
+        "serde_json/json_to_toml.v"
+      ],
+      "representation_adaptations": [
+        "Private tagged Value storage holds owned text, children and parallel ordered keys.",
+        "Explicit presence-tagged views represent resource-bearing optional shared/mutable borrows.",
+        "V maps copy their inserted keys where the source map consumes keys; clone boundaries are otherwise explicit.",
+        "Map consuming iteration advances keys/values with pop_left to retain forward remaining-element destruction."
+      ],
+      "v_test_files": [
+        "serde_json/value_ownership_test.v",
+        "serde_json/typed_config_test.v",
+        "serde_json/backend_banners_test.v"
+      ],
+      "boundaries": [
+        "The listed files contain selected APIs; their presence does not mean every generic Value/Map/Serde API is complete.",
+        "Non-Value to_value[T] serialization/reparse remains marked STUB in serde_json/request_stubs.v."
+      ],
+      "behavior": [
+        "Value::clone and object_keys explicitly clone each string key; normal V array.clone alone shares those allocations."
+      ]
+    },
+    {
+      "id": "serde_json_value_encoder",
+      "status": "complete selected Value-to-Vec/string specialization",
+      "source_files": [
+        {
+          "repository": "serde_json",
+          "path": "src/value/ser.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/value/ser.rs",
+          "selected_line_ranges": [
+            [
+              11,
+              35
+            ]
+          ],
+          "sha256": "11f2b7daa1eba826d4086d5497f73729478dd7647bff77deccde5e47b0f126f2"
+        },
+        {
+          "repository": "serde_json",
+          "path": "src/ser.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/ser.rs",
+          "selected_line_ranges": [
+            [
+              15,
+              81
+            ],
+            [
+              176,
+              203
+            ],
+            [
+              208,
+              216
+            ],
+            [
+              281,
+              303
+            ],
+            [
+              348,
+              381
+            ],
+            [
+              458,
+              536
+            ],
+            [
+              612,
+              676
+            ],
+            [
+              678,
+              722
+            ],
+            [
+              795,
+              808
+            ],
+            [
+              1227,
+              1234
+            ],
+            [
+              1541,
+              1566
+            ],
+            [
+              1725,
+              1800
+            ],
+            [
+              1818,
+              1924
+            ],
+            [
+              1936,
+              2167
+            ],
+            [
+              2169,
+              2285
+            ]
+          ],
+          "sha256": "f2b8cc0b97e30c49dbc58698fa22c14a7d56ea616cdb57b067835a59af49a75f"
+        },
+        {
+          "repository": "serde_json",
+          "path": "src/number.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/number.rs",
+          "selected_line_ranges": [
+            [
+              372,
+              404
+            ]
+          ],
+          "sha256": "327e30a5542e169df2bbea59e4a7a4861c5a6994876f74cadab49f8133cbae34"
+        },
+        {
+          "repository": "serde_json",
+          "path": "src/value/mod.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/src/value/mod.rs",
+          "selected_line_ranges": [
+            [
+              197,
+              257
+            ]
+          ],
+          "sha256": "6331d59ea362a74b6cd3d302d08114a63a73a384ff56fef737de29edea2f8d91"
+        },
+        {
+          "repository": "serde_json",
+          "path": "tests/test.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/tests/test.rs",
+          "selected_line_ranges": [
+            [
+              86,
+              158
+            ],
+            [
+              186,
+              479
+            ]
+          ],
+          "sha256": "5c6e629525978c8fd190bdbbe3d62ff391bc8c8e86c143a0087b34ae2e7923e9"
+        },
+        {
+          "repository": "serde_json",
+          "path": "tests/macros/mod.rs",
+          "url": "https://github.com/serde-rs/json/blob/4f6dbfac79647d032b0997b5ab73022340c6dab7/tests/macros/mod.rs",
+          "selected_line_ranges": [
+            [
+              1,
+              73
+            ]
+          ],
+          "sha256": "93aa1d54af20bc2c55b6ae8db73c1414cda2626eb9fa7bd57b9d613a3c6e6a19"
+        }
+      ],
+      "source_items": [
+        "Value::serialize dispatch (all six Value variants)",
+        "Number::serialize arbitrary_precision string emission through Compound::Number / NumberStrEmitter",
+        "Serializer<Vec<u8>, CompactFormatter or PrettyFormatter> required specialization",
+        "State::{Empty,First,Rest}",
+        "Compound::Map SerializeSeq::{serialize_element,end}",
+        "Compound::Map SerializeMap::{serialize_key,serialize_value,end}",
+        "Serde collect_seq and SerializeMap::serialize_entry required delegation",
+        "Formatter control-character / punctuation defaults used by Value",
+        "PrettyFormatter::{new,begin_array,end_array,begin_array_value,end_array_value,begin_object,end_object,begin_object_key,begin_object_value,end_object_value}",
+        "format_escaped_str and format_escaped_str_contents",
+        "ESCAPE and HEX_DIGITS",
+        "to_writer/to_vec/to_string compact and pretty Value specialization",
+        "Value Display compact string facade"
+      ],
+      "v_implementation_files": [
+        "serde_json/value_encode.v",
+        "serde_json/string_encode.v"
+      ],
+      "mappings": {
+        "Value Serialize variants": "ValueWriter.serialize_value, including original Vec collect_seq / Map serialize_entry delegation order",
+        "Vec writer and Serializer state": "value_to_vec, ValueWriter, ValueWriteState",
+        "SerializeSeq / SerializeMap Compound events": "serialize_seq/serialize_map plus begin/end element methods; known empty containers end immediately; end_value follows complete nested value serialization",
+        "arbitrary_precision Number Serializer": "write_fragment of original Number text, corresponding to NumberStrEmitter / write_number_str",
+        "PrettyFormatter": "current_indent, has_value and original begin/end punctuation methods with two-space indent",
+        "format_escaped_str": "write_escaped_string shares the caller byte vector; quote_string delegates",
+        "ESCAPE": "The pinned 256-entry source table; mapping tests cover all 32 ASCII control bytes."
+      },
+      "v_test_files": [
+        "serde_json/value_encode_test.v",
+        "serde_json/string_encode_test.v"
+      ],
+      "fixtures": [
+        "serde_json/fixtures/value_encode_source_cases.json"
+      ],
+      "retained_source_tests": {
+        "names": [
+          "test_write_null",
+          "test_write_u64",
+          "test_write_i64",
+          "test_write_f64",
+          "test_write_str",
+          "test_write_bool",
+          "test_write_char",
+          "test_write_list",
+          "test_write_object"
+        ],
+        "compact_cases": 46,
+        "pretty_cases": 45,
+        "scope": "Preserve test_encode_ok/test_pretty_encode_ok Value half, using explicitly constructed Values; generic Rust serialization is outside this dependency surface. Expected fixture output is the original literals and expanded json_str!/pretty_str! macros."
+      },
+      "representation_adaptations": [
+        "Private ValueWriter combines fixed Vec output and default/pretty formatter state. No behavior is invented for generic I/O.",
+        "Internal Vec writes are infallible except allocation failure; existing public Result-returning pretty API remains unchanged.",
+        "V bytestr copies the final byte vector to the owned UTF-8 result, unlike Rust consuming Vec into String. Borrowed input remains reusable.",
+        "Original Rust generic primitive-to-Value tests are translated at their Value half using existing Number/Value constructors; generic Serialize derivation is not claimed."
+      ],
+      "boundaries": [
+        "Generic Serialize/custom I/O writer traits and custom formatting are separate work.",
+        "Value byte-vector and string output uses the default compact/two-space pretty formatter only.",
+        "Numeric construction/formatting limitations are listed in serde_json_typed_numbers_and_errors."
+      ]
+    },
+    {
+      "id": "rust_owned_array_iteration",
+      "status": "complete required Vec/IntoIter surface, not the full standard-library type",
+      "source_files": [
+        {
+          "repository": "rust",
+          "path": "library/alloc/src/vec/mod.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/alloc/src/vec/mod.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/alloc/src/vec/into_iter.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/alloc/src/vec/into_iter.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/alloctests/tests/vec.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/alloctests/tests/vec.rs"
+        }
+      ],
+      "source_items": [
+        "IntoIter<T> owner representation using V array",
+        "Vec<T>::into_iter",
+        "IntoIter<T>::next",
+        "IntoIter<T>::as_slice",
+        "IntoIter<T>::Drop via V owned-array destruction"
+      ],
+      "v_implementation_files": [
+        "std_iter/owned_array.v"
+      ],
+      "v_test_files": [
+        "std_iter/owned_array_test.v"
+      ],
+      "retained_source_tests": [
+        "Vec<T>::into_iter doc example",
+        "test_into_iter_as_slice"
+      ],
+      "additional_mapping_tests": [
+        "test_move_boundaries_retain_allocation_and_string_storage",
+        "test_empty_and_empty_element_iteration_remain_exhausted",
+        "test_ownership_drop_destroys_only_remaining_items_in_source_order"
+      ],
+      "substantive_change": "Replace reverse_in_place+pop with pop_left, preserving source forward pointer advancement, original allocation, and forward destruction order of remaining elements.",
+      "representation_adaptations": [
+        "V native array.pop_left advances the live range and retains the original allocation base in offset.",
+        "Owned-array destruction drops remaining elements in source order; yielded elements have moved out of that range.",
+        "Ordinary V GC reclaims allocations without Rust deterministic custom Drop timing."
+      ],
+      "out_of_scope": [
+        "custom allocators",
+        "as_mut_slice",
+        "Debug",
+        "DoubleEndedIterator",
+        "advance_by",
+        "count",
+        "last",
+        "next_chunk",
+        "fold",
+        "try_fold",
+        "Clone",
+        "Default",
+        "in-place collection and specialization",
+        "panic unwinding"
+      ],
+      "license": "std_iter/LICENSE-RUST-MIT"
+    },
+    {
+      "id": "serde_concrete_derive_expansions",
+      "status": "source-guided concrete expansions in the four runtime owners",
+      "source_files": [
+        {
+          "repository": "serde",
+          "path": "serde_derive/src/ser.rs",
+          "url": "https://github.com/serde-rs/serde/blob/a866b336f14aa57a07f0d0be9f8762746e64ecb4/serde_derive/src/ser.rs"
+        },
+        {
+          "repository": "serde",
+          "path": "serde_derive/src/de/struct_.rs",
+          "url": "https://github.com/serde-rs/serde/blob/a866b336f14aa57a07f0d0be9f8762746e64ecb4/serde_derive/src/de/struct_.rs"
+        },
+        {
+          "repository": "serde",
+          "path": "serde_derive/src/de/enum_internally.rs",
+          "url": "https://github.com/serde-rs/serde/blob/a866b336f14aa57a07f0d0be9f8762746e64ecb4/serde_derive/src/de/enum_internally.rs"
+        },
+        {
+          "repository": "serde",
+          "path": "serde_derive/src/de/enum_untagged.rs",
+          "url": "https://github.com/serde-rs/serde/blob/a866b336f14aa57a07f0d0be9f8762746e64ecb4/serde_derive/src/de/enum_untagged.rs"
+        },
+        {
+          "repository": "serde",
+          "path": "serde_derive/src/de/enum_externally.rs",
+          "url": "https://github.com/serde-rs/serde/blob/a866b336f14aa57a07f0d0be9f8762746e64ecb4/serde_derive/src/de/enum_externally.rs"
+        },
+        {
+          "repository": "serde",
+          "path": "serde_derive/src/de/identifier.rs",
+          "url": "https://github.com/serde-rs/serde/blob/a866b336f14aa57a07f0d0be9f8762746e64ecb4/serde_derive/src/de/identifier.rs"
+        },
+        {
+          "repository": "serde",
+          "path": "serde/src/private/de.rs",
+          "url": "https://github.com/serde-rs/serde/blob/a866b336f14aa57a07f0d0be9f8762746e64ecb4/serde/src/private/de.rs"
+        },
+        {
+          "repository": "serde",
+          "path": "serde_core/src/de/impls.rs",
+          "url": "https://github.com/serde-rs/serde/blob/a866b336f14aa57a07f0d0be9f8762746e64ecb4/serde_core/src/de/impls.rs"
+        }
+      ],
+      "source_items": [
+        "Source serde rename/tag/flatten/default/skip/alias and deserialize_with attributes",
+        "Map/sequence field visitors, duplicate/required-field checks, internal/untagged enum buffering",
+        "Concrete Serialize and Deserialize expansions with borrowed/consuming Value boundaries"
+      ],
+      "v_directories": [
+        "codex_protocol/mcp",
+        "codex_protocol/dynamic_tools",
+        "codex_protocol/realtime",
+        "codex_protocol/memory_citation"
+      ],
+      "representation_adaptations": [
+        "Rust payload enums use typed V payload wrappers or explicit active-variant discriminants.",
+        "Result<Option<T>> uses named wrappers to keep independent success/absence/error states.",
+        "Debug/Hash invoke source-shaped caller formatter/hasher operations rather than adding replacement algorithms."
+      ],
+      "boundaries": [
+        "General derive macro expansion, custom Serde trait ecosystems, JsonSchema and TypeScript generators are not implemented by these concrete codecs."
+      ]
+    }
+  ],
+  "caller_migrations": [
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/protocol/src/protocol.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/protocol.rs"
+      },
+      "selection": "SessionMeta.dynamic_tools field and test_session_meta_normalizes_legacy_dynamic_tools",
+      "v_files": [
+        "codex_protocol/protocol_test.v"
+      ],
+      "change": "Restore complete legacy fixture/expected grouping at the explicit field visitor; propagate errors and preserve optional/duplicate states and canonical alias encoding.",
+      "boundary": "The complete SessionMeta parent decoder is not implemented."
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/protocol/src/response_usage.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/response_usage.rs"
+      },
+      "selection": "ResponseUsageMetadata metadata Value visitor",
+      "v_files": [
+        "codex_protocol/response_usage/serialize.v",
+        "codex_protocol/response_usage/response_usage_test.v"
+      ],
+      "change": "Use deserialize_value_at_depth for retained metadata; preserve arbitrary-precision numbers and source Number equality semantics."
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/protocol/src/user_input.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/user_input.rs"
+      },
+      "selection": "ByteRange integer visitors inside direct versus internally tagged inputs",
+      "v_files": [
+        "codex_protocol/user_input/serialize.v",
+        "codex_protocol/user_input/user_input_test.v"
+      ],
+      "change": "Pass buffered context to the numeric visitor; retain direct negative-zero rejection and buffered signed-zero acceptance, while rejecting arbitrary-precision Content maps."
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/tui/src/text_formatting.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/tui/src/text_formatting.rs"
+      },
+      "selection": "JSON compaction source feature selection",
+      "v_files": [
+        "codex_tui/text_formatting/text_formatting_test.v"
+      ],
+      "change": "Update prior bounded-number expectations to the workspace arbitrary_precision behavior: integer -0 is 0, large exponents and original decimal digits are retained."
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/protocol/src/models.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/models.rs"
+      },
+      "selection": "FunctionCallOutputContentItem identifiers and untagged body buffering",
+      "v_files": [
+        "codex_protocol/models/function_call_output_json.v",
+        "codex_protocol/models/function_call_output_serde_test.v"
+      ],
+      "change": "Preserve signed Content -0 versus unsigned 0, arbitrary-precision Number maps, private-token maps and source error precedence; retain all six original output tests."
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/login/src/token_data.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/login/src/token_data.rs"
+      },
+      "selection": "StandardJwtClaims.exp: Option<i64>",
+      "v_files": [
+        "codex_login/token_data/deserialize.v",
+        "codex_login/token_data/validation_test.v"
+      ],
+      "change": "Use the direct typed i64 visitor, preserving rejection of -0 and private Number maps, plus ignored invalid UTF-8 behavior from byte input."
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/tui/src/backend_banners.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/tui/src/backend_banners.rs"
+      },
+      "selection": "BackendBanner::parse and Option::filter",
+      "v_files": [
+        "codex_tui/backend_banners/backend_banners.v",
+        "codex_tui/backend_banners/backend_banners_test.v"
+      ],
+      "change": "Preserve from_value acceptance of normalized integer zero and floating-zero rejection. Restore the shared predicate borrow before returning the original owned banner, fixing its no-GC lifetime without changing validation decisions."
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/tui/src/ide_context.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/tui/src/ide_context.rs"
+      },
+      "selection": "Position conversion from Value",
+      "v_files": [
+        "codex_tui/ide_context/ide_context_test.v"
+      ],
+      "change": "Require normalized integer -0 to become u32 zero, retaining range and floating-negative-zero rejection."
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/tui/src/diff_model.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/tui/src/diff_model.rs"
+      },
+      "selection": "FileChange Content buffering",
+      "v_files": [
+        "codex_tui/diff_model/diff_model_test.v"
+      ],
+      "change": "Accept ignored arbitrary-precision numbers and private-token maps; retain malformed JSON and invalid string rejection."
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/protocol/src/protocol.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/protocol.rs"
+      },
+      "selection": "TokenUsage known struct-key JSON diagnostics",
+      "v_files": [
+        "codex_tui/token_usage/token_usage_test.v"
+      ],
+      "change": "Require exact SliceRead Unicode-escape errors and positions, including unexpected-end errors when a leading surrogate has no following escape."
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/protocol/src/thread_id.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/thread_id.rs"
+      },
+      "selection": "Identifier UTF-8 diagnostics",
+      "v_files": [
+        "codex_protocol/thread_id/ownership_test.v"
+      ],
+      "change": "Retain invalid UTF-8 rejection and require the SliceRead position at line 1 column 3."
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/protocol/src/session_id.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/session_id.rs"
+      },
+      "selection": "Identifier UTF-8 diagnostics",
+      "v_files": [
+        "codex_protocol/session_id/ownership_test.v"
+      ],
+      "change": "Retain invalid UTF-8 rejection and require the SliceRead position at line 1 column 3."
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/protocol/src/response_item_id.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/response_item_id.rs"
+      },
+      "selection": "Identifier UTF-8 diagnostics",
+      "v_files": [
+        "codex_protocol/response_item_id/ownership_test.v"
+      ],
+      "change": "Retain invalid UTF-8 rejection and require the SliceRead position at line 1 column 3."
+    }
+  ],
+  "remaining_boundaries": [
+    "The repository is still a partial port with existing stubs outside the four completed runtime owners.",
+    "Non-Value serde_json.to_value[T] still serializes and reparses; its STUB marker remains.",
+    "Raw-field prevalidation can change error priority; complete nested line/column rebasing is unfinished.",
+    "Generic parent/session codecs, custom Serde ecosystems and schema/TypeScript generators remain unfinished.",
+    "Existing float rendering uses V Ryu rather than the pinned source zmij; Number as_f64 uses C strtod under unchanged numeric locale and nearest-even rounding.",
+    "Ordinary V GC does not supply Rust deterministic custom Drop timing; ownership-mode cleanup is the relevant mapping."
+  ],
+  "inventory_provenance": {
+    "consolidated_topics": [
+      "mcp",
+      "dynamic-tools",
+      "realtime-citations",
+      "iter",
+      "serde-encode"
+    ],
+    "note": "Source declarations/tests/selections and representation boundaries are consolidated from the task inventories. Runtime logs, command results and workspace-specific checkout paths are intentionally omitted."
+  },
+  "validation_document": "TRANSLATION_VALIDATION.md"
+}

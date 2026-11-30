@@ -290,7 +290,7 @@ fn test_json_compaction_preserves_escapes_order_numbers_and_validation() {
 	literal_23 := '{"z":1,"a":2,"z":3}'
 	assert format_json_compact(&literal_23)? == '{"z": 3, "a": 2}'
 	literal_24 := '[18446744073709551615,-9223372036854775808,1.0,-0]'
-	assert format_json_compact(&literal_24)? == '[18446744073709551615, -9223372036854775808, 1.0, -0.0]'
+	assert format_json_compact(&literal_24)? == '[18446744073709551615, -9223372036854775808, 1.0, 0]'
 	literal_25 := '{"s":"\\uD83D\\uDE80"}'
 	assert format_json_compact(&literal_25)? == '{"s": "🚀"}'
 	literal_26 := '[01]'
@@ -300,16 +300,16 @@ fn test_json_compaction_preserves_escapes_order_numbers_and_validation() {
 	literal_28 := '"\\uD800"'
 	assert format_json_compact(&literal_28) == none
 	literal_29 := '1e400'
-	assert format_json_compact(&literal_29) == none
+	assert format_json_compact(&literal_29)? == '1e+400'
 }
 
-fn test_json_float_rounding_matches_source_parser() {
-	// serde_json's default parser uses a u64 mantissa and decimal division, so these
-	// values intentionally differ from correctly rounded atof64 parsing.
+fn test_json_arbitrary_precision_matches_source_workspace() {
+	// The source workspace enables arbitrary_precision; Value preserves digits
+	// even when typed floating-point decoding would round or underflow.
 	decimal := '-1.1317271002667658e+72'
-	assert format_json_compact(&decimal)? == '-1.131727100266766e+72'
+	assert format_json_compact(&decimal)? == '-1.1317271002667658e+72'
 	underflow := '1e-400'
-	assert format_json_compact(&underflow)? == '0.0'
+	assert format_json_compact(&underflow)? == '1e-400'
 	integer_overflow := '18446744073709551616'
-	assert format_json_compact(&integer_overflow)? == '1.8446744073709552e+19'
+	assert format_json_compact(&integer_overflow)? == '18446744073709551616'
 }

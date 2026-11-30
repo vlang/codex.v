@@ -1,6 +1,11 @@
 module serde_json
 
-// STUB: serde_json::Value::is_string is a borrowed, allocation-free type check.
+// serde_json 1.0.149 at 4f6dbfac79647d032b0997b5ab73022340c6dab7:
+// src/value/mod.rs (accessors and derived Clone/Eq), src/value/from.rs,
+// src/value/index.rs, and src/map.rs. Selected owned/borrowed Value operations;
+// this does not implement the complete generic Serde trait ecosystem.
+
+// serde_json::Value::is_string is a borrowed, allocation-free type check.
 pub fn (value &Value) is_string() bool {
 	return value.kind == .string_value
 }

@@ -44,23 +44,29 @@ mut:
 
 /// Parse supported, bounded content before constructing rendered copy or CTA closures.
 pub fn BackendBanner.parse(raw &serde_json.Value) ?BackendBanner {
-	banner := serde_json.from_value[BackendBanner](raw.clone(), BackendBanner.deserialize_value) or { return none }
-	valid_slug := fn (slug &string) bool {
-		return !rust_trim_is_empty(slug) && slug.len <= 256 && !has_rust_control(slug)
+	parsed := serde_json.from_value[BackendBanner](raw.clone(), BackendBanner.deserialize_value) or { return none }
+	// Option::filter receives &BackendBanner. Keep its predicate in a borrowed
+	// callback so checking an optional string does not move it out of parsed.
+	eligible := fn (banner &BackendBanner) bool {
+		valid_slug := fn (slug &string) bool {
+			return !rust_trim_is_empty(slug) && slug.len <= 256 && !has_rust_control(slug)
+		}
+		if banner.title.len > 1024 || banner.description.len > 4096 || banner.ctas.len > 8
+			|| rust_trim_is_empty(&banner.title) || rust_lines_count(&banner.title) > 3
+			|| rust_lines_count(&banner.description) > 12 {
+			return false
+		}
+		if slug := banner.blocked_model_slug {
+			if !valid_slug(&slug) { return false }
+		}
+		if banner.fallback_model_slugs.len > 16 { return false }
+		for index in 0 .. banner.fallback_model_slugs.len {
+			if !valid_slug(&banner.fallback_model_slugs[index]) { return false }
+		}
+		return true
 	}
-	if banner.title.len > 1024 || banner.description.len > 4096 || banner.ctas.len > 8
-		|| rust_trim_is_empty(&banner.title) || rust_lines_count(&banner.title) > 3
-		|| rust_lines_count(&banner.description) > 12 {
-		return none
-	}
-	if slug := banner.blocked_model_slug {
-		if !valid_slug(&slug) { return none }
-	}
-	if banner.fallback_model_slugs.len > 16 { return none }
-	for index in 0 .. banner.fallback_model_slugs.len {
-		if !valid_slug(&banner.fallback_model_slugs[index]) { return none }
-	}
-	return banner
+	if !eligible(&parsed) { return none }
+	return parsed
 }
 
 // Explicit serde Deserialize preserves required fields, optional nulls, the two

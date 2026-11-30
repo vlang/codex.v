@@ -17,7 +17,9 @@ pub fn deserialize_tagged(text &string, tag_name &string) !TaggedInput {
 	if !utf8.validate(text.str, text.len) {
 		return error('invalid UTF-8 in JSON input')
 	}
-	mut parser := Parser{ text: text }
+	// TaggedContentVisitor buffers non-tag values through ContentVisitor.
+	// Its map entries retain private Number/RawValue keys as ordinary content.
+	mut parser := Parser{ text: text, content: true }
 	parser.skip_space()
 	first := parser.take()!
 	if first !in [`{`, `[`] {

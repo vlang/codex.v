@@ -2,14 +2,18 @@ module serde_json
 
 fn test_success_page_from_slice_rejects_source_invalid_utf8_fixtures() {
 	// serde_json 1.0.149 tests/test.rs test_parse_string byte fixtures. The
-	// existing V parser does not implement serde_json's line/column errors.
+	// string parser now retains the original line/column errors.
 	first := [u8(`"`), 159, 146, 150, `"`]
 	second := [u8(`"`), 92, `n`, 159, 146, 150, `"`]
-	for bytes in [first, second] {
+	for index, bytes in [first, second] {
 		if _ := from_slice(&bytes) {
 			assert false
 		} else {
-			assert err.msg() == 'invalid unicode code point'
+			assert err.msg() == 'invalid unicode code point at line 1 column ${if index == 0 {
+				5
+			} else {
+				7
+			}}'
 		}
 	}
 }

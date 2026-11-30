@@ -1,0 +1,75 @@
+{
+  "source": "serde-rs/json 4f6dbfac79647d032b0997b5ab73022340c6dab7 tests/test.rs::test_write_list and test_write_object; expected json_str!/pretty_str! macros expanded as defined in tests/macros/mod.rs. The char-key null map has an additional pretty assertion.",
+  "lists": [
+    {
+      "compact": "[]",
+      "pretty": "[]"
+    },
+    {
+      "compact": "[true]",
+      "pretty": "[\n  true\n]"
+    },
+    {
+      "compact": "[true,false]",
+      "pretty": "[\n  true,\n  false\n]"
+    },
+    {
+      "compact": "[[],[],[]]",
+      "pretty": "[\n  [],\n  [],\n  []\n]"
+    },
+    {
+      "compact": "[[1,2,3],[],[]]",
+      "pretty": "[\n  [\n    1,\n    2,\n    3\n  ],\n  [],\n  []\n]"
+    },
+    {
+      "compact": "[[],[1,2,3],[]]",
+      "pretty": "[\n  [],\n  [\n    1,\n    2,\n    3\n  ],\n  []\n]"
+    },
+    {
+      "compact": "[[],[],[1,2,3]]",
+      "pretty": "[\n  [],\n  [],\n  [\n    1,\n    2,\n    3\n  ]\n]"
+    },
+    {
+      "compact": "[false,null,[\"foo\\nbar\",3.5]]",
+      "pretty": "[\n  false,\n  null,\n  [\n    \"foo\\nbar\",\n    3.5\n  ]\n]"
+    }
+  ],
+  "objects": [
+    {
+      "compact": "{}",
+      "pretty": "{}"
+    },
+    {
+      "compact": "{\"a\":true}",
+      "pretty": "{\n  \"a\": true\n}"
+    },
+    {
+      "compact": "{\"a\":true,\"b\":false}",
+      "pretty": "{\n  \"a\": true,\n  \"b\": false\n}"
+    },
+    {
+      "compact": "{\"a\":{},\"b\":{},\"c\":{}}",
+      "pretty": "{\n  \"a\": {},\n  \"b\": {},\n  \"c\": {}\n}"
+    },
+    {
+      "compact": "{\"a\":{\"a\":{\"a\":[1,2,3]},\"b\":{},\"c\":{}},\"b\":{},\"c\":{}}",
+      "pretty": "{\n  \"a\": {\n    \"a\": {\n      \"a\": [\n        1,\n        2,\n        3\n      ]\n    },\n    \"b\": {},\n    \"c\": {}\n  },\n  \"b\": {},\n  \"c\": {}\n}"
+    },
+    {
+      "compact": "{\"a\":{},\"b\":{\"a\":{\"a\":[1,2,3]},\"b\":{},\"c\":{}},\"c\":{}}",
+      "pretty": "{\n  \"a\": {},\n  \"b\": {\n    \"a\": {\n      \"a\": [\n        1,\n        2,\n        3\n      ]\n    },\n    \"b\": {},\n    \"c\": {}\n  },\n  \"c\": {}\n}"
+    },
+    {
+      "compact": "{\"a\":{},\"b\":{},\"c\":{\"a\":{\"a\":[1,2,3]},\"b\":{},\"c\":{}}}",
+      "pretty": "{\n  \"a\": {},\n  \"b\": {},\n  \"c\": {\n    \"a\": {\n      \"a\": [\n        1,\n        2,\n        3\n      ]\n    },\n    \"b\": {},\n    \"c\": {}\n  }\n}"
+    },
+    {
+      "compact": "{\"c\":null}",
+      "pretty": "{\n  \"c\": null\n}"
+    },
+    {
+      "compact": "{\"b\":[{\"c\":\"\\f\\u001f\\r\"},{\"d\":\"\"}]}",
+      "pretty": "{\n  \"b\": [\n    {\n      \"c\": \"\\f\\u001f\\r\"\n    },\n    {\n      \"d\": \"\"\n    }\n  ]\n}"
+    }
+  ]
+}

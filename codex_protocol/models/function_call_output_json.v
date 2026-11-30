@@ -86,8 +86,8 @@ fn deserialize_function_output_item(text &string, source FunctionOutputDeseriali
 				kind = deserialize_function_output_kind(&field.value, source)!
 				tag_seen = true
 			} else {
-				// Preserve the source's ordered finite-number validation while
-				// keeping the raw Content map for the subsequent typed visitor.
+				// ContentVisitor preserves arbitrary-precision numbers as private
+				// maps. Keep raw fields for the later duplicate-preserving visit.
 				_ = serde_json.deserialize_content_at_depth(&field.value.text, 1)!
 			}
 		}
@@ -108,7 +108,7 @@ fn deserialize_function_output_item(text &string, source FunctionOutputDeseriali
 		if sequence.len < 2 || sequence.len > maximum {
 			return error('invalid FunctionCallOutputContentItem sequence length')
 		}
-		payload = sequence[1].string_owned()!
+		payload = function_output_content_string(&sequence[1])!
 		payload_seen = true
 		if kind == .input_image && sequence.len == 3 && sequence[2].text != 'null' {
 			detail = ImageDetail.deserialize_json(&sequence[2].text)!
@@ -119,7 +119,7 @@ fn deserialize_function_output_item(text &string, source FunctionOutputDeseriali
 			if field.name == payload_name {
 				if payload_seen { return error('duplicate field `${payload_name}`') }
 				payload_seen = true
-				payload = field.value.string_owned()!
+				payload = function_output_content_string(&field.value)!
 			} else if kind == .input_image && field.name == 'detail' {
 				if detail_seen { return error('duplicate field `detail`') }
 				detail_seen = true
@@ -142,19 +142,48 @@ fn deserialize_function_output_item(text &string, source FunctionOutputDeseriali
 	}
 }
 
+// ContentDeserializer::deserialize_string accepts the buffered string variants
+// and reports Content's numeric variant for other inputs. The raw field retains
+// its original sign, which Value's arbitrary-precision representation loses on
+// integer -0. Decimal/exponent and oversized integer tokens are Content::Map.
+fn function_output_content_string(value &serde_json.RawJsonValue) !string {
+	if value.text.starts_with('"') { return value.string_owned()! }
+	number := serde_json.deserialize_content_number(&value.text)!
+	unexpected := match number.kind {
+		.signed { 'integer `${number.signed_value}`' }
+		.unsigned { 'integer `${number.unsigned_value}`' }
+		.map { 'map' }
+		.not_number { value.unexpected() }
+	}
+	return error('invalid type: ${unexpected}, expected a string')
+}
+
 // serde_derive's identifier visitor maps strings and unsigned variant indices.
 // serde_json::Deserializer supplies strings for direct identifiers; the outer
 // untagged body supplies ContentRefDeserializer, which also supplies u64 indices.
 fn deserialize_function_output_kind(value &serde_json.RawJsonValue, source FunctionOutputDeserializer) !FunctionCallOutputContentItemKind {
 	if source == .buffered_content && !value.text.starts_with('"') {
-		number := serde_json.from_str(&value.text)!
-		index := number.as_u64() or { return error('expected variant identifier') }
+		// ContentRefDeserializer::deserialize_identifier accepts U64, but not
+		// I64 (including -0), nor NumberDeserializer's arbitrary-precision Map.
+		number := serde_json.deserialize_content_number(&value.text)!
+		index := match number.kind {
+			.unsigned { number.unsigned_value }
+			.signed {
+				return error('invalid type: integer `${number.signed_value}`, expected variant identifier')
+			}
+			.map { return error('invalid type: map, expected variant identifier') }
+			.not_number {
+				return error('invalid type: ${value.unexpected()}, expected variant identifier')
+			}
+		}
 		return match index {
 			0 { FunctionCallOutputContentItemKind.input_text }
 			1 { FunctionCallOutputContentItemKind.input_image }
 			2 { FunctionCallOutputContentItemKind.input_audio }
 			3 { FunctionCallOutputContentItemKind.encrypted_content }
-			else { return error('expected variant index 0 <= i < 4') }
+			else {
+				return error('invalid value: integer `${index}`, expected variant index 0 <= i < 4')
+			}
 		}
 	}
 	name := value.string_owned()!
@@ -182,9 +211,9 @@ pub fn (body &FunctionCallOutputBody) serialize_json() !string {
 
 pub fn FunctionCallOutputBody.deserialize_json(text &string) !FunctionCallOutputBody {
 	// enum_untagged::deserialize first buffers the entire JSON Content. Validate
-	// its complete number domain before trying variants, retaining separate raw
-	// lexemes so nested Content::Map entries cannot lose duplicate keys.
-	_ = serde_json.from_str(text)!
+	// through ContentVisitor, which keeps private Number/RawValue-looking maps
+	// as ordinary maps. Retain raw lexemes for duplicate-preserving later visits.
+	_ = serde_json.deserialize_content_at_depth(text, 0)!
 	value := serde_json.raw_json_value(text)!
 	// Serde's untagged enum attempts Text first and ContentItems second,
 	// reporting the enum-level error when neither variant can deserialize.

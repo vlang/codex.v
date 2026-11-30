@@ -1,41 +1,5 @@
 module std_iter
 
-// STUB: std::vec::IntoIter<T>, specialized to a contiguous V array. The array is
-// consumed at IntoIterator's boundary; next moves each value without cloning it.
-pub struct ArrayIntoIter[T] {
-mut:
-	items []T
-}
-
-// STUB: std::vec::IntoIter<T>::next, returning the next owned item.
-pub fn (mut iter ArrayIntoIter[T]) next[T]() ?T {
-	if iter.items.len == 0 {
-		return none
-	}
-	return iter.items.pop()
-}
-
-// STUB: Vec<T>'s IntoIterator boundary. V arrays cannot receive external generic
-// methods, so this wrapper supplies the source-shaped into_iter operation.
-pub struct IntoArray[T] {
-	items []T
-}
-
-// STUB: Wrap an owned V array for Rust Vec<T>::into_iter without copying items.
-pub fn owned_array[T](items []T) IntoArray[T] {
-	return IntoArray[T]{ items: items }
-}
-
-// STUB: Vec<T>::into_iter, consuming the original collection.
-pub fn (items IntoArray[T]) into_iter[T]() ArrayIntoIter[T] {
-	// V's array value iteration clones owning elements, and indexed moves are
-	// rejected across iterations. Reverse in place and pop to preserve Rust's
-	// forward traversal without changing the allocation of an owned item.
-	mut iter := ArrayIntoIter[T]{ items: items.items }
-	iter.items.reverse_in_place()
-	return iter
-}
-
 // STUB: shared item from std::slice::Iter<T>. V's optional generic reference
 // representation is unreliable, so a typed wrapper carries the non-owning item.
 pub struct SliceItem[T] {

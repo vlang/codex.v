@@ -94,20 +94,22 @@ fn test_user_input_serde_rejects_invalid_fields_and_preserves_visitor_order() {
 		'["audio","x",null]',
 		'["skill","s"]',
 		'["mention","s",null]',
-		'{"type":"audio","audio_url":"x","unknown":1e999}',
 	]
 	for index in 0 .. invalid.len {
 		if result := UserInput.deserialize_json(&invalid[index]) {
 			assert false, 'unexpected success: ${result.serialize_json() or { panic(err) }}'
 		}
 	}
-	// TaggedContentVisitor buffers all non-tag fields before visiting the
-	// selected variant; duplicate known fields are therefore checked afterward.
+	// Arbitrary-precision numbers are buffered as Number maps, including huge
+	// values in unknown fields. They do not fail the Content buffering pass.
+	large_unknown := '{"type":"audio","audio_url":"x","unknown":1e999}'
+	decoded_large_unknown := UserInput.deserialize_json(&large_unknown) or { panic(err) }
+	assert decoded_large_unknown.serialize_json() or { panic(err) } == '{"type":"audio","audio_url":"x"}'
 	buffer_first := '{"text":null,"type":"text","unknown":1e999}'
 	if _ := UserInput.deserialize_json(&buffer_first) {
 		assert false
 	} else {
-		assert err.msg() == 'number out of range'
+		assert err.msg() == 'invalid type: null, expected a string'
 	}
 	tag_first := '{"type":"unknown","unknown":1e999}'
 	if _ := UserInput.deserialize_json(&tag_first) {
@@ -153,13 +155,13 @@ fn test_byte_range_and_text_element_serde() {
 	if _ := ByteRange.deserialize_json(&negative) {
 		assert false
 	} else {
-		assert err.msg() == 'invalid value: integer `-1`, expected usize'
+		assert err.msg() == 'invalid value: integer `-1`, expected usize at line 1 column 2'
 	}
 	negative_zero := '{"start":-0,"end":0}'
 	if _ := ByteRange.deserialize_json(&negative_zero) {
 		assert false
 	} else {
-		assert err.msg() == 'invalid type: floating point `-0.0`, expected usize'
+		assert err.msg() == 'invalid type: floating point `-0.0`, expected usize at line 1 column 2'
 	}
 	for wire in ['{"byte_range":{"start":8,"end":2}}', '{"byte_range":[8,2],"placeholder":null}',
 		'[[8,2],null]'] {
@@ -204,6 +206,60 @@ fn test_placeholder_uses_utf8_byte_boundaries_and_stored_precedence() {
 	assert stored.placeholder(&text).to_owned() == ?string('')
 	stored.set_placeholder(none)
 	assert !stored.placeholder(&text).has_value
+}
+
+// serde_json's arbitrary_precision deserialize_any preserves signed integer
+// -0 as I64(0). The internally tagged enum sees that Content rather than the
+// Float(-0.0) that a direct typed usize deserializer receives.
+fn test_buffered_byte_ranges_preserve_integer_visitors_and_negative_zero() ! {
+	for wire in [
+		'{"type":"text","text":"x","text_elements":[{"byte_range":{"start":-0,"end":-0},"placeholder":null}]}',
+		'["text","x",[[[-0,-0],null]]]',
+	] {
+		input := UserInput.deserialize_json(&wire)!
+		assert input.serialize_json()! == '{"type":"text","text":"x","text_elements":[{"byte_range":{"start":0,"end":0},"placeholder":null}]}'
+	}
+	maximum := '{"type":"text","text":"x","text_elements":[{"byte_range":{"start":${~uint(0)},"end":${~uint(0)}}}]}'
+	input := UserInput.deserialize_json(&maximum)!
+	assert input.serialize_json()! == '{"type":"text","text":"x","text_elements":[{"byte_range":{"start":${~uint(0)},"end":${~uint(0)}},"placeholder":null}]}'
+	for value in ['-1', '-9223372036854775808'] {
+		wire := '{"type":"text","text":"x","text_elements":[{"byte_range":{"start":${value},"end":0}}]}'
+		if _ := UserInput.deserialize_json(&wire) {
+			assert false
+		} else {
+			assert err.msg() == 'invalid value: integer `${value}`, expected usize'
+		}
+	}
+	// TextElement and ByteRange direct entries retain the typed numeric path.
+	direct := '{"byte_range":{"start":-0,"end":0}}'
+	if _ := TextElement.deserialize_json(&direct) {
+		assert false
+	} else {
+		assert err.msg() == 'invalid type: floating point `-0.0`, expected usize at line 1 column 2'
+	}
+}
+
+fn test_buffered_byte_ranges_reject_arbitrary_precision_number_maps() {
+	for value in ['1.0', '1e0', '-0.0', '-0e0', '1e999', '18446744073709551616', '-9223372036854775809'] {
+		// Exercise both fields in both map and sequence representations.
+		for range in ['{"start":${value},"end":0}', '{"start":0,"end":${value}}', '[${value},0]',
+			'[0,${value}]'] {
+			wire := '{"type":"text","text":"x","text_elements":[{"byte_range":${range}}]}'
+			if _ := UserInput.deserialize_json(&wire) {
+				assert false, wire
+			} else {
+				assert err.msg() == 'invalid type: map, expected usize'
+			}
+		}
+	}
+	for value in ['null', 'false', '"0"', '[]', '{}'] {
+		wire := '{"type":"text","text":"x","text_elements":[{"byte_range":{"start":${value},"end":0}}]}'
+		if _ := UserInput.deserialize_json(&wire) {
+			assert false, wire
+		} else {
+			assert err.msg().ends_with(', expected usize')
+		}
+	}
 }
 
 fn test_user_input_partial_eq_delegates_path_equality() {

@@ -39,7 +39,7 @@ pub fn ResponseUsageMetadata.deserialize_json(text &string) !ResponseUsageMetada
 		}
 		mut metadata := ?serde_json.Value(none)
 		if sequence[1].text != 'null' {
-			metadata = serde_json.deserialize_content_at_depth(&sequence[1].text, 1)!
+			metadata = serde_json.deserialize_value_at_depth(&sequence[1].text, 1)!
 		}
 		if sequence.len > 2 { return error('trailing characters') }
 		return ResponseUsageMetadata{ amount: amount, metadata: metadata }
@@ -64,7 +64,7 @@ pub fn ResponseUsageMetadata.deserialize_json(text &string) !ResponseUsageMetada
 				if metadata_seen { return error('duplicate field `metadata`') }
 				if field.value.text != 'null' {
 					// The enclosing struct already consumed one recursion-depth slot.
-					metadata = serde_json.deserialize_content_at_depth(&field.value.text, 1)!
+					metadata = serde_json.deserialize_value_at_depth(&field.value.text, 1)!
 				}
 				metadata_seen = true
 			}

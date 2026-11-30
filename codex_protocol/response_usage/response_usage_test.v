@@ -52,7 +52,7 @@ fn test_value_equality_keeps_number_kinds_and_compares_object_contents() {
 	first_object := ResponseUsageMetadata.deserialize_json(&first_object_text) or { panic(err) }
 	second_object := ResponseUsageMetadata.deserialize_json(&second_object_text) or { panic(err) }
 	assert integer != float_value
-	assert positive_zero == negative_zero
+	assert positive_zero != negative_zero
 	assert first_object == second_object
 }
 
@@ -80,8 +80,7 @@ fn test_serde_errors_follow_field_order_and_reject_duplicates_and_short_sequence
 			assert err.msg() == item.message
 		}
 	}
-	for encoded in ['{"amount":{}}', '{"amount":[]}', '{"amount":1}', '{"metadata":1e999}',
-		'{"amount":"\\ud800"}'] {
+	for encoded in ['{"amount":{}}', '{"amount":[]}', '{"amount":1}', '{"amount":"\\ud800"}'] {
 		if _ := ResponseUsageMetadata.deserialize_json(&encoded) {
 			assert false, encoded
 		}
@@ -100,8 +99,14 @@ fn test_ignored_values_and_metadata_retained_values_have_source_depth_behavior()
 				assert count == 126
 			} else {
 				assert count == 127
-				assert err.msg() == 'recursion limit exceeded'
+				assert err.msg().contains('recursion limit exceeded')
 			}
 		}
 	}
+}
+
+fn test_arbitrary_precision_metadata_retains_original_digits() {
+	text := '{"metadata":1e999}'
+	usage := ResponseUsageMetadata.deserialize_json(&text) or { panic(err) }
+	assert usage.serialize_json() or { panic(err) } == '{"amount":null,"metadata":1e+999}'
 }

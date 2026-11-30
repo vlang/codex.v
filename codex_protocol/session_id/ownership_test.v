@@ -106,6 +106,6 @@ fn test_session_decoder_retains_uuid_validation() {
 	if _ := SessionId.deserialize_json(&invalid_utf8) {
 		assert false
 	} else {
-		assert err.msg() == 'invalid unicode code point'
+		assert err.msg() == 'invalid unicode code point at line 1 column 3'
 	}
 }

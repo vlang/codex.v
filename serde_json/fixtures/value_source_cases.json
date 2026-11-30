@@ -1,0 +1,323 @@
+{
+  "source": "serde-rs/json 4f6dbfac79647d032b0997b5ab73022340c6dab7 tests/test.rs: test_parse_string, test_parse_list, test_parse_object, test_parse_trailing_whitespace, test_multiline_errors; number AP branches",
+  "string_ok": [
+    {
+      "input": "\"\"",
+      "expected": ""
+    },
+    {
+      "input": "\"foo\"",
+      "expected": "foo"
+    },
+    {
+      "input": " \"foo\" ",
+      "expected": "foo"
+    },
+    {
+      "input": "\"\\\"\"",
+      "expected": "\""
+    },
+    {
+      "input": "\"\\b\"",
+      "expected": "\b"
+    },
+    {
+      "input": "\"\\n\"",
+      "expected": "\n"
+    },
+    {
+      "input": "\"\\r\"",
+      "expected": "\r"
+    },
+    {
+      "input": "\"\\t\"",
+      "expected": "\t"
+    },
+    {
+      "input": "\"\\u12ab\"",
+      "expected": "ካ"
+    },
+    {
+      "input": "\"\\uAB12\"",
+      "expected": "ꬒ"
+    },
+    {
+      "input": "\"\\uD83C\\uDF95\"",
+      "expected": "🎕"
+    }
+  ],
+  "string_error": [
+    {
+      "input": "\"",
+      "expected": "EOF while parsing a string at line 1 column 1"
+    },
+    {
+      "input": "\"lol",
+      "expected": "EOF while parsing a string at line 1 column 4"
+    },
+    {
+      "input": "\"lol\"a",
+      "expected": "trailing characters at line 1 column 6"
+    },
+    {
+      "input": "\"\\uD83C\\uFFFF\"",
+      "expected": "lone leading surrogate in hex escape at line 1 column 13"
+    },
+    {
+      "input": "\"\n\"",
+      "expected": "control character (\\u0000-\\u001F) found while parsing a string at line 2 column 0"
+    },
+    {
+      "input": "\"\u001f\"",
+      "expected": "control character (\\u0000-\\u001F) found while parsing a string at line 1 column 2"
+    }
+  ],
+  "list_error": [
+    {
+      "input": "[",
+      "expected": "EOF while parsing a list at line 1 column 1"
+    },
+    {
+      "input": "[ ",
+      "expected": "EOF while parsing a list at line 1 column 2"
+    },
+    {
+      "input": "[1",
+      "expected": "EOF while parsing a list at line 1 column 2"
+    },
+    {
+      "input": "[1,",
+      "expected": "EOF while parsing a value at line 1 column 3"
+    },
+    {
+      "input": "[1,]",
+      "expected": "trailing comma at line 1 column 4"
+    },
+    {
+      "input": "[1 2]",
+      "expected": "expected `,` or `]` at line 1 column 4"
+    },
+    {
+      "input": "[]a",
+      "expected": "trailing characters at line 1 column 3"
+    }
+  ],
+  "list_ok": [
+    {
+      "input": "[]",
+      "expected": "[]"
+    },
+    {
+      "input": "[ ]",
+      "expected": "[]"
+    },
+    {
+      "input": "[null]",
+      "expected": "[null]"
+    },
+    {
+      "input": " [ null ] ",
+      "expected": "[null]"
+    },
+    {
+      "input": "[true]",
+      "expected": "[true]"
+    },
+    {
+      "input": "[3,1]",
+      "expected": "[3,1]"
+    },
+    {
+      "input": " [ 3 , 1 ] ",
+      "expected": "[3,1]"
+    },
+    {
+      "input": "[[3], [1, 2]]",
+      "expected": "[[3],[1,2]]"
+    },
+    {
+      "input": "[1]",
+      "expected": "[1]"
+    },
+    {
+      "input": "[1, 2]",
+      "expected": "[1,2]"
+    },
+    {
+      "input": "[1, 2, 3]",
+      "expected": "[1,2,3]"
+    },
+    {
+      "input": "[1, [2, 3]]",
+      "expected": "[1,[2,3]]"
+    }
+  ],
+  "object_error": [
+    {
+      "input": "{",
+      "expected": "EOF while parsing an object at line 1 column 1"
+    },
+    {
+      "input": "{ ",
+      "expected": "EOF while parsing an object at line 1 column 2"
+    },
+    {
+      "input": "{1",
+      "expected": "key must be a string at line 1 column 2"
+    },
+    {
+      "input": "{ \"a\"",
+      "expected": "EOF while parsing an object at line 1 column 5"
+    },
+    {
+      "input": "{\"a\"",
+      "expected": "EOF while parsing an object at line 1 column 4"
+    },
+    {
+      "input": "{\"a\" ",
+      "expected": "EOF while parsing an object at line 1 column 5"
+    },
+    {
+      "input": "{\"a\" 1",
+      "expected": "expected `:` at line 1 column 6"
+    },
+    {
+      "input": "{\"a\":",
+      "expected": "EOF while parsing a value at line 1 column 5"
+    },
+    {
+      "input": "{\"a\":1",
+      "expected": "EOF while parsing an object at line 1 column 6"
+    },
+    {
+      "input": "{\"a\":1 1",
+      "expected": "expected `,` or `}` at line 1 column 8"
+    },
+    {
+      "input": "{\"a\":1,",
+      "expected": "EOF while parsing a value at line 1 column 7"
+    },
+    {
+      "input": "{}a",
+      "expected": "trailing characters at line 1 column 3"
+    }
+  ],
+  "object_ok": [
+    {
+      "input": "{}",
+      "expected": "{}"
+    },
+    {
+      "input": "{ }",
+      "expected": "{}"
+    },
+    {
+      "input": "{\"a\":3}",
+      "expected": "{\"a\":3}"
+    },
+    {
+      "input": "{ \"a\" : 3 }",
+      "expected": "{\"a\":3}"
+    },
+    {
+      "input": "{\"a\":3,\"b\":4}",
+      "expected": "{\"a\":3,\"b\":4}"
+    },
+    {
+      "input": " { \"a\" : 3 , \"b\" : 4 } ",
+      "expected": "{\"a\":3,\"b\":4}"
+    },
+    {
+      "input": "{\"a\": {\"b\": 3, \"c\": 4}}",
+      "expected": "{\"a\":{\"b\":3,\"c\":4}}"
+    },
+    {
+      "input": "{\"c\":null}",
+      "expected": "{\"c\":null}"
+    }
+  ],
+  "number_ok": [
+    {
+      "input": "0.0",
+      "expected": "0.0"
+    },
+    {
+      "input": "3.0",
+      "expected": "3.0"
+    },
+    {
+      "input": "3.1",
+      "expected": "3.1"
+    },
+    {
+      "input": "-1.2",
+      "expected": "-1.2"
+    },
+    {
+      "input": "0.4",
+      "expected": "0.4"
+    },
+    {
+      "input": "1e999",
+      "expected": "1e+999"
+    },
+    {
+      "input": "1e+999",
+      "expected": "1e+999"
+    },
+    {
+      "input": "-1e999",
+      "expected": "-1e+999"
+    },
+    {
+      "input": "1e-999",
+      "expected": "1e-999"
+    },
+    {
+      "input": "1E999",
+      "expected": "1e+999"
+    },
+    {
+      "input": "1E+999",
+      "expected": "1e+999"
+    },
+    {
+      "input": "-1E999",
+      "expected": "-1e+999"
+    },
+    {
+      "input": "1E-999",
+      "expected": "1e-999"
+    },
+    {
+      "input": "1E+000",
+      "expected": "1e+000"
+    },
+    {
+      "input": "2.3e999",
+      "expected": "2.3e+999"
+    },
+    {
+      "input": "-2.3e999",
+      "expected": "-2.3e+999"
+    }
+  ],
+  "number_error": [
+    {
+      "input": " 1.0",
+      "expected": "invalid number at line 1 column 1"
+    },
+    {
+      "input": "1.0 ",
+      "expected": "invalid number at line 1 column 4"
+    },
+    {
+      "input": "\t1.0",
+      "expected": "invalid number at line 1 column 1"
+    },
+    {
+      "input": "1.0\t",
+      "expected": "invalid number at line 1 column 4"
+    }
+  ]
+}

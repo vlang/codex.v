@@ -243,7 +243,9 @@ fn test_presentation_unit_variants_and_struct_sequences() ! {
 }
 
 fn test_timestamp_integer_range_and_type() ! {
-	for timestamp in ['-9223372036854775808', '-1', '0', '1', '9223372036854775807'] {
+	// BackendBanner::parse calls from_value. With arbitrary_precision, the
+	// preceding Value parse has already canonicalized integer -0 to 0.
+	for timestamp in ['-9223372036854775808', '-1', '-0', '0', '1', '9223372036854775807'] {
 		text := '{"reset_at":${timestamp}}'
 		fields := serde_json.from_str(&text)!
 		raw := banner_with_fields(&fields)
@@ -251,7 +253,7 @@ fn test_timestamp_integer_range_and_type() ! {
 		value := match timestamp {
 			'-9223372036854775808' { i64(-9223372036854775807) - 1 }
 			'-1' { i64(-1) }
-			'0' { i64(0) }
+			'-0', '0' { i64(0) }
 			'1' { i64(1) }
 			else { i64(9223372036854775807) }
 		}
@@ -262,7 +264,7 @@ fn test_timestamp_integer_range_and_type() ! {
 		}
 	}
 	for timestamp in ['-9223372036854775809', '9223372036854775808', '18446744073709551615', '1.0',
-		'1e0', '-0', 'true', '"1"', '[]', '{}'] {
+		'1e0', '-0.0', '-0e0', 'true', '"1"', '[]', '{}'] {
 		text := '{"reset_at":${timestamp}}'
 		fields := serde_json.from_str(&text)!
 		raw := banner_with_fields(&fields)

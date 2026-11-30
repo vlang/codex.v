@@ -111,17 +111,20 @@ fn position_context_json(number &string) string {
 }
 
 fn test_position_numbers_preserve_u32_integer_validation() {
-	for number in ['0', '4294967295'] {
+	// The source IPC response and model test use from_value. Its preceding AP
+	// Value parse canonicalizes integer -0 before the Position u32 visitors.
+	for number in ['-0', '0', '4294967295'] {
 		text := position_context_json(&number)
 		context := IdeContext.deserialize_json(&text) or { panic(err) }
 		active := context.active_file or { panic('active file expected') }
+		expected := if number == '-0' { u32(0) } else { u32(number.u64()) }
 		assert active.selection == Range{
-			start: Position{ line: u32(number.u64()), character: 0 }
-			end:   Position{ line: 0, character: u32(number.u64()) }
+			start: Position{ line: expected, character: 0 }
+			end:   Position{ line: 0, character: expected }
 		}
 	}
-	for number in ['-1', '-0', '4294967296', '18446744073709551615', '1.0', '1e0', '"1"', 'true',
-		'null'] {
+	for number in ['-1', '-0.0', '-0e0', '4294967296', '18446744073709551615', '1.0', '1e0', '"1"',
+		'true', 'null'] {
 		text := position_context_json(&number)
 		assert_decode_error(text, 'expected u32')
 	}

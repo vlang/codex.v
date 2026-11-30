@@ -52,6 +52,6 @@ fn test_identifier_deserialization_rejects_non_strings_and_invalid_uuid_text() {
 	if _ := ThreadId.deserialize_json(&invalid_utf8) {
 		assert false
 	} else {
-		assert err.msg() == 'invalid unicode code point'
+		assert err.msg() == 'invalid unicode code point at line 1 column 3'
 	}
 }
