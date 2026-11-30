@@ -20,19 +20,19 @@ fn test_json_equality_preserves_cloned_content_and_object_order_independence() {
 	assert input.contains('owned settings')
 }
 
-fn test_json_number_equality_keeps_integer_float_distinction_and_signed_zero() {
+fn test_json_number_equality_preserves_arbitrary_precision_spelling() {
 	negative_zero_text := '-0.0'
 	positive_zero_text := '0.0'
 	integer_zero_text := '0'
 	negative_zero := from_str(&negative_zero_text) or { panic(err) }
 	positive_zero := from_str(&positive_zero_text) or { panic(err) }
 	integer_zero := from_str(&integer_zero_text) or { panic(err) }
-	assert negative_zero.equals(&positive_zero)
+	assert !negative_zero.equals(&positive_zero)
 	assert !integer_zero.equals(&positive_zero)
 	assert !positive_zero.equals(&integer_zero)
 	normalized_text := '1.25e2'
 	decimal_text := '125.0'
 	normalized := from_str(&normalized_text) or { panic(err) }
 	decimal := from_str(&decimal_text) or { panic(err) }
-	assert normalized.equals(&decimal)
+	assert !normalized.equals(&decimal)
 }

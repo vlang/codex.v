@@ -149,10 +149,10 @@ fn deserialize_standard_jwt_claims(value &serde_json.RawJsonValue) !StandardJwtC
 		field := &fields[index]
 		key := visit_field(field, &names, mut seen)!
 		if key == 0 && field.value.text != 'null' {
-			number := serde_json.from_str(&field.value.text)!
-			claims.exp = number.as_i64() or {
-				return error('invalid type: ${field.value.unexpected()}, expected i64')
-			}
+			// StandardJwtClaims derives Option<i64> directly from SliceRead.
+			// Its typed visitor rejects floating -0 before any Value conversion
+			// could canonicalize that arbitrary-precision spelling to integer 0.
+			claims.exp = serde_json.deserialize_i64(&field.value.text)!
 		}
 	}
 	return claims

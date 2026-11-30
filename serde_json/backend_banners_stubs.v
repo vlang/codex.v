@@ -1,52 +1,62 @@
 module serde_json
 
-// STUB: serde_json::Value::as_i64 accepts only signed-range integer Numbers,
-// including nonnegative u64-backed Numbers that fit i64. Float Numbers remain
-// distinct even when their mathematical value is an integer.
+import std_fmt
+
+// Source: serde_json src/value/mod.rs::as_i64 with arbitrary_precision.
+// If the Value is an integer, represent it as i64 if possible. Returns None otherwise.
 pub fn (value &Value) as_i64() ?i64 {
 	if value.kind != .number { return none }
-	return backend_banners_parse_i64(&value.text)
+	return parse_rust_i64(&value.text)
 }
 
-// STUB: serde_json's integer Number parser borrows its token and detects range
-// overflow. A local typed decoder avoids the compiler/strconv combination that
-// consumes aliased sign-trimmed string storage during ownership execution.
+// Existing typed-number and float-formatting callers keep the same borrowed
+// entry point; the dependency operation is Rust's checked radix-10 parser.
 fn backend_banners_parse_i64(text &string) ?i64 {
-	return backend_banners_parse_decimal_i64(text, false)
+	if text.starts_with('+') { return none }
+	return parse_rust_i64(text)
 }
 
-// STUB: typed borrowed decimal parsing also serves the serializer's Ryū
-// exponent, which may have a leading plus sign unlike a JSON integer token.
 fn backend_banners_parse_decimal_i64(text &string, allow_plus bool) ?i64 {
-	if text.len == 0 { return none }
-	negative := (*text)[0] == `-`
-	start := if negative || (allow_plus && (*text)[0] == `+`) { 1 } else { 0 }
-	if start == text.len { return none }
-	limit := if negative { u64(9223372036854775808) } else { u64(9223372036854775807) }
-	mut magnitude := u64(0)
-	for index in start .. text.len {
-		byte := (*text)[index]
-		if byte < `0` || byte > `9` { return none }
-		digit := u64(byte - `0`)
-		if magnitude > (limit - digit) / 10 { return none }
-		magnitude = magnitude * 10 + digit
-	}
-	if negative && magnitude == u64(9223372036854775808) { return i64(-9223372036854775807) - 1 }
-	return if negative { -i64(magnitude) } else { i64(magnitude) }
+	if !allow_plus && text.starts_with('+') { return none }
+	return parse_rust_i64(text)
 }
 
-// STUB: Value's IndexMut<&str> observes the same object entry as Rust indexing.
-// The caller must end this mutable view before reallocating its parent object.
+// src/value/index.rs::Index for str::index_or_insert. Null becomes an empty
+// object; an absent key is inserted with Null. Other Value variants panic.
+// The mutable borrow must end before an operation reallocates this object.
 pub fn (mut value Value) index_mut(name &string) &Value {
-	if value.kind == .object {
-		for index in 0 .. value.keys.len {
-			if value.keys[index] == *name { return unsafe { &value.children[index] } }
+	if value.kind == .null_value { value.kind = .object }
+	if value.kind != .object {
+		kind := match value.kind {
+			.null_value { 'null' }
+			.boolean { 'boolean' }
+			.number { 'number' }
+			.string_value { 'string' }
+			.array { 'array' }
+			.object { 'object' }
+		}
+		panic('cannot access key ${std_fmt.debug_string(name)} in JSON ${kind}')
+	}
+	// Map::entry owns this key even when its occupied branch is selected.
+	key := name.clone()
+	mut selected := -1
+	for index in 0 .. value.keys.len {
+		if value.keys[index] == key {
+			selected = index
+			break
 		}
 	}
-	panic('mutable JSON indexing requires an existing object entry')
+	if selected < 0 {
+		value.keys << key
+		value.children << Value{}
+		selected = value.children.len - 1
+	}
+	// The exclusive source borrow is valid until the owner is destroyed or
+	// the next mutation reallocates its arrays. No reallocation follows this.
+	return unsafe { &value.children[selected] }
 }
 
-// STUB: Value::as_array_mut's optional borrowed vector is represented with an
+// src/value/mod.rs::Value::as_array_mut's optional borrowed vector is represented with an
 // explicit presence tag because V cannot safely return an optional owned ref.
 pub struct MutableArray {
 pub:
@@ -55,19 +65,19 @@ mut:
 	value &Value = unsafe { nil }
 }
 
-// STUB: Value::as_array_mut retains the original array without cloning it.
+// src/value/mod.rs::Value::as_array_mut retains the original array without cloning it.
 pub fn (mut value Value) as_array_mut() MutableArray {
 	if value.kind == .array { return MutableArray{ has_value: true, value: &value } }
 	return MutableArray{}
 }
 
-// STUB: Vec<Value>::push consumes the new element while mutating its owner.
+// alloc::vec::Vec<Value>::push consumes the new element while mutating its owner.
 pub fn (mut array MutableArray) push(value Value) {
 	assert array.has_value
 	array.value.children << value
 }
 
-// STUB: Value::as_object_mut's optional map view uses a presence tag for V's
+// src/value/mod.rs::Value::as_object_mut's optional map view uses a presence tag for V's
 // resource-bearing optional-reference limitation.
 pub struct MutableObject {
 pub:
@@ -76,13 +86,13 @@ mut:
 	value &Value = unsafe { nil }
 }
 
-// STUB: Value::as_object_mut retains the original object without cloning it.
+// src/value/mod.rs::Value::as_object_mut retains the original object without cloning it.
 pub fn (mut value Value) as_object_mut() MutableObject {
 	if value.kind == .object { return MutableObject{ has_value: true, value: &value } }
 	return MutableObject{}
 }
 
-// STUB: serde_json::Map::extend consumes the incoming entries, replacing an
+// src/map.rs::Extend for serde_json::Map consumes the incoming entries, replacing an
 // existing key in place and appending new keys in the incoming iteration order.
 pub fn (mut object MutableObject) extend(values map[string]Value) {
 	assert object.has_value
@@ -91,7 +101,8 @@ pub fn (mut object MutableObject) extend(values map[string]Value) {
 	}
 }
 
-// STUB: Map::insert's replacement/append implementation used by extend. An
+// src/map.rs::insert delegates to IndexMap insertion with preserve_order.
+// The translated parallel-array backing replaces in place or appends. An
 // early return keeps each owned input in exactly one mutation branch.
 fn (mut object Value) insert_backend_banner_entry(key string, value Value) {
 	for index in 0 .. object.keys.len {
@@ -104,7 +115,7 @@ fn (mut object Value) insert_backend_banner_entry(key string, value Value) {
 	object.children << value
 }
 
-// STUB: serde_json::Map's Clone returns owned keys and recursively owned JSON
+// src/map.rs::serde_json::Map's Clone returns owned keys and recursively owned JSON
 // children at the source test's explicit as_object().unwrap().clone boundary.
 pub fn (object &BorrowedObject) clone() map[string]Value {
 	assert object.has_value

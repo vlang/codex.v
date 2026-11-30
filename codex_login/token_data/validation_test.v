@@ -149,8 +149,10 @@ fn test_expiration_preserves_integer_and_chrono_range_validation() {
 		jwt := raw_claims_jwt(&payload)
 		assert parse_jwt_expiration(&jwt)!.value == none
 	}
+	// Direct Option<i64> deserialization does not use ValueVisitor's private
+	// Number-map representation or its arbitrary-precision -0 normalization.
 	for exp in ['true', '"1700000000"', '1.0', '1e0', '-0', '9223372036854775808',
-		'-9223372036854775809', '{}', '[]'] {
+		'-9223372036854775809', '{"$serde_json::private::Number":"1"}', '{}', '[]'] {
 		payload := '{"exp":${exp}}'
 		jwt := raw_claims_jwt(&payload)
 		if _ := parse_jwt_expiration(&jwt) {

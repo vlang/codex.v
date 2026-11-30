@@ -338,11 +338,11 @@ fn deserialize_byte_range(text &string, buffered bool) !ByteRange {
 		if sequence.len == 0 {
 			return error('invalid length 0, expected struct ByteRange with 2 elements')
 		}
-		start := deserialize_usize(&sequence[0])!
+		start := deserialize_usize(&sequence[0], buffered)!
 		if sequence.len == 1 {
 			return error('invalid length 1, expected struct ByteRange with 2 elements')
 		}
-		end := deserialize_usize(&sequence[1])!
+		end := deserialize_usize(&sequence[1], buffered)!
 		if sequence.len > 2 {
 			if buffered {
 				return error('invalid length ${sequence.len}, expected 2 elements in sequence')
@@ -364,12 +364,12 @@ fn deserialize_byte_range(text &string, buffered bool) !ByteRange {
 		match field.name {
 			'start' {
 				if start_seen { return error('duplicate field `start`') }
-				start = deserialize_usize(&field.value)!
+				start = deserialize_usize(&field.value, buffered)!
 				start_seen = true
 			}
 			'end' {
 				if end_seen { return error('duplicate field `end`') }
-				end = deserialize_usize(&field.value)!
+				end = deserialize_usize(&field.value, buffered)!
 				end_seen = true
 			}
 			else {}
@@ -380,18 +380,29 @@ fn deserialize_byte_range(text &string, buffered bool) !ByteRange {
 	return ByteRange{ start: start, end: end }
 }
 
-// serde::impl_deserialize_num!(usize): integer values only, with the target's
-// unsigned pointer-width range. Negative zero and integral floats remain floats.
-fn deserialize_usize(value &serde_json.RawJsonValue) !uint {
-	parsed := serde_json.from_str(&value.text)!
-	if signed := parsed.as_i64() {
-		if signed < 0 { return error('invalid value: integer `${signed}`, expected usize') }
-	}
-	integer := parsed.as_u64() or {
-		// Unexpected::Float reports the parsed numeric value (including -0.0),
-		// not the original JSON lexeme. Reuse the existing number formatter.
-		normalized := serde_json.RawJsonValue{ text: parsed.serialize_json()! }
-		return error('invalid type: ${normalized.unexpected()}, expected usize')
+// serde::impl_deserialize_num!(usize) retains the target's unsigned pointer
+// width. A direct typed JSON visitor uses deserialize_u64 even when the crate
+// enables arbitrary_precision. Internally tagged UserInput first buffers
+// Content: bounded integers stay signed/unsigned (including signed -0 = 0),
+// while decimal, exponent and wider integer tokens arrive as Number maps.
+fn deserialize_usize(value &serde_json.RawJsonValue, buffered bool) !uint {
+	mut integer := u64(0)
+	if buffered {
+		content := serde_json.deserialize_content_number(&value.text)!
+		match content.kind {
+			.signed {
+				if content.signed_value < 0 {
+					return error('invalid value: integer `${content.signed_value}`, expected usize')
+				}
+				integer = u64(content.signed_value)
+			}
+			.unsigned { integer = content.unsigned_value }
+			.map { return error('invalid type: map, expected usize') }
+			.not_number { return error('invalid type: ${value.unexpected()}, expected usize') }
+		}
+	} else {
+		expected := 'usize'
+		integer = serde_json.deserialize_u64_named(&value.text, &expected)!
 	}
 	if integer > u64(~uint(0)) {
 		return error('invalid value: integer `${integer}`, expected usize')

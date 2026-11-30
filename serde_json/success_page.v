@@ -1,17 +1,15 @@
 module serde_json
 
-import encoding.utf8
-
-// serde_json 1.0.149 de.rs::from_slice::<Value> uses SliceRead, whose string
-// parser rejects invalid UTF-8. V strings can contain arbitrary bytes, so check
-// the borrowed byte input before delegating to the existing Value parser.
-// Error positions and wording still follow that existing parser's boundary.
+// serde_json 1.0.149 de.rs::from_slice::<Value> uses SliceRead. Unlike StrRead,
+// it validates UTF-8 only after decoding each string, so an invalid hex escape
+// retains its own syntax error and a raw invalid string reports its end position.
 pub fn from_slice(bytes &[]u8) !Value {
-	if bytes.len > 0 && !utf8.validate(bytes.data, bytes.len) {
-		return error('invalid unicode code point')
-	}
-	// V keeps byte vectors and strings distinct; this conversion creates the
-	// local string owner required by the existing borrowed from_str parser.
+	// V keeps byte vectors and strings distinct. This local owner supplies the
+	// source byte reader's borrowed input for the duration of deserialization.
 	text := bytes.bytestr()
-	return from_str(&text)
+	mut parser := Parser{ text: &text, slice_input: true }
+	value := parser.parse_value()!
+	parser.skip_space()
+	if parser.position != text.len { return parser.peek_fail(.trailing_characters) }
+	return value
 }

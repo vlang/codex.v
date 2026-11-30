@@ -282,15 +282,13 @@ Required dependency translations and language mappings are scoped explicitly:
   These operations reuse the existing component-based URL representation;
   they do not replace its remaining parser boundaries.
 - Serde-derived operations follow Serde 1.0.228. Consuming JSON variants, Number
-  accessors/conversions, and map iteration follow Serde JSON 1.0.149. The
-  workspace enables `arbitrary_precision`, but the existing shared JSON parser
-  still normalizes bounded numeric input. The converter supports the source's
-  complete number fallback through the translated Number representation;
-  replacing that shared parser remains separate work. For example, that parser
-  still rejects `1e1000` before conversion and normalizes textual `-0` to a
-  floating negative zero, whereas the arbitrary-precision source accepts the
-  former and parses the latter as integer zero. This batch does not establish
-  end-to-end arbitrary-precision JSON parsing.
+  accessors/conversions, and map iteration follow Serde JSON 1.0.149. At the end
+  of this earlier batch, the shared parser still normalized bounded numbers,
+  rejected `1e1000`, and treated textual `-0` as floating negative zero despite
+  the workspace's `arbitrary_precision` feature. The converter's Number fallback
+  was complete, but its shared parsing dependency was not. The MCP/dynamic-tool
+  continuation below replaces that parsing surface with the enabled source
+  behavior, including arbitrary-precision values and integer zero for `-0`.
 - Decimal-to-f64 conversion maps Rust's numeric parser to the native C conversion
   primitive for JSON-number strings, with complete-consumption and finite-result
   checks. It assumes the runtime's unchanged C numeric locale and nearest-even
@@ -453,6 +451,160 @@ this environment. The successful plain root/default-GC ownership builds and
 [TRANSLATION_VALIDATION.md](TRANSLATION_VALIDATION.md) for the exact distinction,
 source-test inventory, and retained failure/retry history.
 
+## MCP, dynamic tools, realtime items, and memory citations
+
+PR #5 was squash-merged as
+[`59328a6f94ea19098850ad0ee5a89ad7f9519fbf`](https://github.com/vlang/codex.v/commit/59328a6f94ea19098850ad0ee5a89ad7f9519fbf).
+This continuation completes the concrete runtime translation of four more
+source owners from the same pinned Codex snapshot. Their declarations,
+functions, source comments, and applicable runtime derives are accounted for in
+[TRANSLATION_SOURCE_MAP.json](TRANSLATION_SOURCE_MAP.json).
+
+| Rust source, relative to `codex-rs/` | V owner | Source lines | Original tests |
+| --- | --- | ---: | ---: |
+| `protocol/src/mcp.rs` | `codex_protocol.mcp` | 551 | 3 |
+| `protocol/src/dynamic_tools.rs` | `codex_protocol.dynamic_tools` | 175 | 0 |
+| `protocol/src/realtime.rs` | `codex_protocol.realtime` | 59 | 0 |
+| `protocol/src/memory_citation.rs` | `codex_protocol.memory_citation` | 20 | 0 |
+
+Together these files contain 805 Rust source lines and three original tests.
+The three MCP tests retain their source inputs and assertions; the other owners
+receive focused codec and ownership checks because their source files have no
+tests. None of these four V modules contains a `STUB` marker. That is a scoped
+completion claim; the surrounding protocol, session runtime, and dependency
+ecosystems still have unfinished owners.
+
+### Protocol behavior
+
+MCP now retains the source connection states, extension identifiers and
+client-only extension filtering, resource provenance, server metadata, request
+IDs, tools, resources, resource contents, templates, and call results. Explicit
+namespaces take precedence over legacy flat tool names when recognizing Node
+REPL-backed tools. The wire adapters preserve field aliases, defaults, omitted
+optionals, and text-first untagged resource-content decoding. Resource-size
+conversion follows the source's checked signed/unsigned fallback and returns
+absence for unrepresentable numbers instead of narrowing them.
+
+Dynamic tools now retain canonical function/namespace declarations and legacy
+session metadata conversion. Normalization rejects mixed canonical and legacy
+formats, honors explicit `deferLoading` before the legacy `exposeToContext`
+fallback, and groups functions by namespace in first-occurrence order. Requests,
+responses, all three output-content variants, and the optional field decoder
+retain the source field names and default/omission rules. Consuming adapters
+move their existing JSON trees into the target fields.
+
+Realtime items retain their flattened, snake-case tagged content, transcript
+roles, session outcomes, and presentation variants, including the complete
+`u32` visualization index. Memory citations retain their camel-case fields,
+ordered entry/rollout arrays, required-field rules, and complete `u32` line
+ranges. Runtime Clone, equality, Debug, Hash, and Default operations are provided
+only where the respective source declarations derive or implement them.
+
+### Shared JSON semantics required by these owners
+
+The selected shared JSON operations follow `serde_json` 1.0.149 at
+[`4f6dbfac79647d032b0997b5ab73022340c6dab7`](https://github.com/serde-rs/json/commit/4f6dbfac79647d032b0997b5ab73022340c6dab7),
+with Serde 1.0.228 visitor and derive behavior. The pinned Codex
+`exec-server-protocol` enables `arbitrary_precision` and `raw_value`, and `tui`
+enables `preserve_order`. The translation uses that combined feature selection.
+
+The Value parser preserves arbitrary-precision number text and insertion order.
+Duplicate object keys replace their value at the original position. It retains
+the source's integer classification of `-0`, exponent normalization, Unicode
+escape/surrogate handling, syntax/EOF categories, and byte-based line/column
+calculations. Explicit-depth Value entry points retain the caller's remaining
+recursion budget. Required direct integer visitors keep their separate
+bounded-number path and typed Data errors; they do not inherit Value's acceptance
+of integer `-0`.
+
+Serde's buffered Content visitor has a separate role. It retains ordered duplicate
+map entries and the numeric visitor's signed/unsigned classification. With
+arbitrary precision, decimal, exponent, or out-of-range integer tokens reach
+Content as a private Number map, rather than a floating value. Value recognizes
+the source's first-key private Number/RawValue representations; Content treats
+those keys as ordinary map entries. These differences matter for untagged and
+internally tagged protocol enums, so the two visitors are not interchangeable.
+
+Ignored values use the source's explicit frame stack and JSON number grammar.
+They do not convert arbitrary exponents to finite floats, materialize ignored
+strings, or apply Value's recursive-container limit. Ignored Unicode escapes
+still require valid escape syntax but do not require surrogate pairing.
+
+The compact and pretty Value encoders now use one byte-vector writer, preserving
+the source Serializer/Compound entry order and PrettyFormatter state transitions,
+including nested empty containers. Strings and object keys share the source
+escape table and byte writer. Arbitrary-precision number payloads are emitted
+without another numeric conversion. Selected Value/Number constructors,
+accessors, indexing, mutable views, map insertion/extension, recursive Clone,
+equality, and consuming variants follow the same source representation and
+ownership boundaries.
+
+### Ownership and required caller migrations
+
+The owned-array iterator follows the selected Rust 1.95 surface at
+[`59807616e1fa2540724bfbac14d7976d7e4a3860`](https://github.com/rust-lang/rust/commit/59807616e1fa2540724bfbac14d7976d7e4a3860):
+`Vec::into_iter`, `IntoIter::next`, `as_slice`, and destruction of the remaining
+owned range. Replacing reversal-plus-pop with V's `pop_left` preserves both yield
+order and forward destruction order after partial consumption. The iterator
+retains its original allocation and transfers each yielded element without a
+clone. JSON map iteration applies the same advancing-range mapping.
+
+Callers also migrate to the source visitor they actually require. Response-usage
+metadata uses Value parsing, so large exponents remain JSON numbers. User-input
+byte ranges preserve the distinction between direct integer decoding and the
+buffered tagged-enum path. TUI JSON-compaction expectations now retain arbitrary
+precision and canonicalize integer `-0` to `0`. The SessionMeta legacy-tool test
+uses its complete source fixture at the explicit `dynamic_tools` field boundary,
+propagates decoding errors, and checks the canonical alias encoding; it does not
+claim to complete the parent SessionMeta deserializer.
+
+### Remaining boundaries
+
+This selected dependency work does not implement the complete Serde trait,
+custom-serializer, I/O-writer, schema, or TypeScript-generator ecosystems.
+`serde_json.to_value[T]` still serializes and reparses non-Value inputs; that
+generic branch retains its `STUB` marker. Generic parent/session decoding and
+the existing protocol/schema/TypeScript generators remain unfinished.
+
+The raw-field adapter still validates complete syntax before visiting typed
+fields. A later syntax error can therefore precede an earlier field-type or
+duplicate-field error. Rebasing all nested field positions into the outer input
+is also unfinished. The new Value and typed-number parser diagnostics do not
+remove those separate adapter limitations.
+
+The existing `format_float` mapping uses V's Ryū formatter where the pinned
+serde_json source uses `zmij`; this continuation does not translate that numeric
+formatter. Number's decimal-to-f64 accessor maps to C `strtod` with
+complete-consumption and finite-result checks, assuming the unchanged C numeric
+locale and nearest-even rounding environment. Ordinary V GC does not provide
+Rust's deterministic custom Drop timing; the owned-array destruction mapping
+applies to ownership builds. V also copies the completed encoder byte vector
+when creating its owned string, where Rust consumes that vector directly.
+
+The source map records source coverage and the selected dependency boundaries.
+Final validation passes both consecutive root builds, help/version execution,
+the default-GC root ownership build, all 243 runnable repository test entries
+(one Windows-only entry is skipped), and all 127 direct no-GC foundation entries.
+See [TRANSLATION_VALIDATION.md](TRANSLATION_VALIDATION.md) for the gate details and
+retained failure/retry history.
+
+Relative to the PR #5 merge, the marker audit decreases existing `STUB` markers
+from 2,797 in 353 V files to 2,726 in 343 V files: 71 removed and zero added.
+The four completed protocol modules have none. The remaining markers are still
+unfinished work; the repository is not yet a complete interactive Rust port.
+
+The shared JSON change also exposed old caller assumptions. JWT expiration now
+uses its direct typed i64 visitor, preserving rejection of `-0`; backend banners
+and IDE positions retain the source `from_value` acceptance of already-normalized
+integer zero. Function-output identifiers retain signed versus unsigned buffered
+numbers, and diff-model fields accept ignored arbitrary-precision maps. Exact
+Unicode diagnostics replace broad or positionless expectations.
+
+Ownership tests caught two additional source-mapping gaps. JSON Clone now clones
+each object key string explicitly in normal builds. Backend-banner parsing
+retains the shared borrow of Rust's `Option::filter` predicate before returning
+the original owned result, preserving owners when GC is disabled.
+
 ## V adaptations and dependency boundaries
 
 - Rust borrowed string/path slices return owned V values where V cannot express
@@ -483,11 +635,12 @@ source-test inventory, and retained failure/retry history.
   representation. Production tracing subscriber routing, additional derived
   serializers, and live HTTP/WebSocket transport remain outside the completed
   request-preparation source file.
-- The existing buffered JSON adapter validates complete syntax before visiting
+- The existing raw-field JSON adapter validates complete syntax before visiting
   typed fields. It can therefore report a later syntax error before an earlier
-  field-type or duplicate-field error, and its diagnostics do not reproduce all
-  serde line/column details. The translated codecs preserve the JSON error
-  category; replacing that shared parser remains separate work.
+  field-type or duplicate-field error. Streaming visitation and complete nested
+  position rebasing remain separate work. The selected Value and direct numeric
+  parsers now retain source error categories and position calculations; those
+  improvements do not complete the raw-field adapter's diagnostic behavior.
 - JSON writer interruption retries require a typed `std_io.Error` with the
   `interrupted` kind. A writer that erases OS provenance into a generic V error
   must translate that error at its boundary; an arbitrary numeric code is not

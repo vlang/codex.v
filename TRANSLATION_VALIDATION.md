@@ -1,8 +1,107 @@
 # Translation validation
 
-This file records validation of the current UUID/protocol continuation and an
-earlier TUI translation batch. Source coverage and remaining runtime boundaries
-are documented in [PORTING_STATUS.md](PORTING_STATUS.md).
+This file records validation of the current MCP/dynamic-tools/realtime/citation
+continuation and earlier translation batches. Source coverage and remaining
+runtime boundaries are documented in [PORTING_STATUS.md](PORTING_STATUS.md) and
+[TRANSLATION_SOURCE_MAP.json](TRANSLATION_SOURCE_MAP.json). Results below are local
+unless explicitly identified as a GitHub Actions result.
+
+## MCP, dynamic tools, realtime, and memory citations continuation
+
+This continuation starts from the PR #5 squash merge,
+`59328a6f94ea19098850ad0ee5a89ad7f9519fbf`. Validation uses unmodified V `0.5.2`,
+commit `da44f8514f2b787d88c9b6b569e21eae933c3b24`, on Linux x86-64. The compiler
+source diff is empty, and the no-GC runner also verified that the compiler binary
+did not change during its checks. Codex remains pinned at
+`8e694e955ae02ca737230a5468c55d5847074072`.
+
+The four completed Codex runtime source owners contain 805 Rust source lines:
+`protocol/src/mcp.rs`, `dynamic_tools.rs`, `realtime.rs`, and
+`memory_citation.rs`. All three original tests are in `mcp.rs` and retain their
+source inputs and assertions, including the namespace cases, extension list,
+and resource-size boundaries. The other three source files contain no tests;
+their added codec, derive, and ownership tests are explicitly V mapping checks.
+The parent protocol test retains the complete original legacy-tool fixture at
+the translated `dynamic_tools` field-decoder boundary. It does not claim to test
+the unfinished parent SessionMeta decoder.
+
+Required dependency surfaces are translated from serde_json 1.0.149
+(`4f6dbfac79647d032b0997b5ab73022340c6dab7`), Serde 1.0.228
+(`a866b336f14aa57a07f0d0be9f8762746e64ecb4`), and selected Rust 1.95 standard-library
+operations (`59807616e1fa2540724bfbac14d7976d7e4a3860`). The source map records the
+specific declarations, comments, tests, fixtures, hashes, and remaining boundaries.
+The JSON translation uses the pinned workspace's combined `arbitrary_precision`,
+`raw_value`, and `preserve_order` features. These are translated source fixtures
+and source-derived V assertions; a Rust compiler was not available for differential
+execution of the original Rust tests.
+
+Coverage includes the original Value/Number indexing and conversion cases,
+numeric grammar and range errors, recursion limits, private Number/RawValue
+representations, Content visitor classification, duplicate map entries, ignored
+values, UTF-8 and surrogate handling, and exact error categories and positions.
+The encoder tests retain 46 compact and 45 pretty source cases and the complete
+byte escape table. Ownership checks exercise consuming arrays/maps and repeated
+borrowed calls with heap-owned inputs. Source-required caller migrations also
+exercise JWT expiration, response metadata, function output, user-input ranges,
+backend banners, IDE positions, diff models, text formatting, and token usage.
+
+| Verified gate | Result |
+| --- | --- |
+| Formatting all 81 changed V files, repository `v fmt -verify .`, and diff whitespace | Passed |
+| Plain `v .`, immediately repeated | Passed twice |
+| Root executable `--help` and `--version` | Passed |
+| Final complete repository `v test .` with `VJOBS=2` | 243 passed, 1 Windows-only entry skipped, 244 total |
+| Root `v -ownership` with default GC | Passed |
+| Direct CLI, status, and input ownership entries | Compiled and executed; runtime logs empty |
+| Four new protocol modules and selected dependency/caller entries | Normal, ownership, and no-GC ownership checks passed |
+| Exact expanded foundation workflow with GC disabled | All 127 entries compiled and executed; no runtime memory diagnostics |
+| Windows filesystem adapter ownership type check | Passed |
+
+The initial complete repository run had 235 passing entries, eight failures, and
+one Windows-only skip. The eight failures were in login validation, memory
+citations, function-output codecs, user input, backend banners, diff models, IDE
+context, and token usage. Comparing those expectations and adapters with the
+pinned Rust source resolved each failure. All affected entries passed their
+targeted reruns before the final complete run reported 243 passes and one skip.
+Assertions were retained or strengthened with exact source diagnostics.
+
+In particular, direct typed JWT integers reject `-0`, while source `from_value`
+callers observe already-normalized integer zero. Buffered Content retains numeric
+signedness and arbitrary-precision map representations. Surrogate and UTF-8
+failures now assert the translated reader's exact messages and positions instead
+of the old broad or positionless expectations. Raw-field adapter position
+rebasing remains a separately documented limitation.
+
+The expanded no-GC gate uses exactly
+`-ownership -d ownership -gc none -skip-running`, then executes each test binary
+and scans its runtime log as well as its exit status. Its report retains 129
+attempts for 127 entries: the thread-ID entry passed after correcting its exact
+UTF-8 column expectation, and the response-usage entry was rerun after final
+formatting. A final freshness check confirmed the same 127 workflow entries and
+no source-entry or implementation changes after each entry's successful check.
+One successful login entry emits its expected application output; no runtime
+memory diagnostics were present. All temporary executables were removed.
+
+Ownership validation exposed two real mapping defects. Normal-build JSON Clone
+now clones every owned object key rather than shallow-cloning the string array.
+Backend-banner parsing now retains the shared borrow of Rust's `Option::filter`
+predicate before returning the original owned value. The existing repeated-parse
+heap-owner regression passes with GC disabled. Neither fix suppresses a checker
+or alters the compiler. Completed generated module caches were removed between
+jobs solely to recover disk space; validation logs and source were retained.
+
+The whole-root no-GC configuration was not rerun for this continuation. The
+previous batch's externally terminated attempt remains recorded below. It is
+separate from this batch's passing default-GC root ownership build and 127 direct
+no-GC foundation entries.
+
+The marker audit against the base merge decreases existing `STUB` markers from
+2,797 in 353 V files to 2,726 in 343 V files: 71 removed, zero added. Each removal
+belongs to implemented or source-audited and validated behavior. All four newly
+completed protocol modules have zero markers. Marker counts are not a runtime
+completion percentage: the repository still contains unfinished source owners,
+and the generic JSON, schema/TypeScript, and full interactive-runtime boundaries
+remain explicit in the source map and porting status.
 
 ## UUID, protocol data, and shell lexer continuation
 

@@ -2,6 +2,7 @@ module codex_protocol
 
 import os
 import x.json2
+import serde_json
 import codex_protocol.dynamic_tools
 import codex_protocol.models
 import codex_protocol.permissions
@@ -66,10 +67,93 @@ fn test_borrowed_protocol_apis_preserve_owned_values() {
 	assert communication.content == 'owned message'
 }
 
-fn test_session_meta_normalizes_legacy_dynamic_tools() {
-	legacy := json2.decode[json2.Any]('{"dynamic_tools":[]}') or { panic(err) }
-	tools := dynamic_tools_for_test(legacy)
-	assert tools.len == 0
+fn test_session_meta_normalizes_legacy_dynamic_tools() ! {
+	// Retain protocol.rs's complete legacy fixture and expected field value.
+	// This exercises SessionMeta's explicit deserialize_with field boundary;
+	// the rest of the parent SessionMeta deserializer remains separate work.
+	mut value := json2.decode[map[string]json2.Any](json2.encode(SessionMeta.default()))!
+	legacy := '[{"namespace":"legacy_app","name":"lookup_ticket","description":"Look up a ticket","inputSchema":{"type":"object","properties":{}},"exposeToContext":false},{"namespace":"legacy_app","name":"update_ticket","description":"Update a ticket","inputSchema":{"type":"object","properties":{}},"deferLoading":false,"exposeToContext":false}]'
+	value['dynamic_tools'] = json2.decode[json2.Any](legacy)!
+	encoded := json2.encode(value)
+	tools := session_dynamic_tools_field_for_test(&encoded)!
+	schema_text := '{"type":"object","properties":{}}'
+	schema := serde_json.from_str(&schema_text)!
+	expected := [dynamic_tools.DynamicToolSpec{
+		kind:      .namespace
+		namespace: dynamic_tools.DynamicToolNamespaceSpec{
+			name:        'legacy_app'
+			description: ''
+			tools:       [
+				dynamic_tools.DynamicToolNamespaceTool{
+					function: dynamic_tools.DynamicToolFunctionSpec{
+						name:          'lookup_ticket'
+						description:   'Look up a ticket'
+						input_schema:  schema.clone()
+						defer_loading: true
+					}
+				},
+				dynamic_tools.DynamicToolNamespaceTool{
+					function: dynamic_tools.DynamicToolFunctionSpec{
+						name:          'update_ticket'
+						description:   'Update a ticket'
+						input_schema:  schema.clone()
+						defer_loading: false
+					}
+				},
+			]
+		}
+	}]
+	assert tools.has_value
+	assert tools.tools == expected
+}
+
+fn test_session_meta_dynamic_tools_alias_preserves_canonical_serde_fields() ! {
+	canonical := '{"type":"namespace","name":"suite","description":"Suite","tools":[{"type":"function","name":"find","description":"Find","inputSchema":{"type":"object"},"deferLoading":true},{"type":"function","name":"list","description":"List","inputSchema":null}]}'
+	tool := DynamicToolSpec(dynamic_tools.DynamicToolSpec.deserialize_json(&canonical)!)
+	// V's generic encoder consumes its argument; retain the original owner for
+	// the containing metadata and explicitly clone the first encoded value.
+	assert json2.encode(DynamicToolSpec(tool.clone())) == canonical
+	meta := SessionMeta{
+		...SessionMeta.default()
+		dynamic_tools: [tool]
+	}
+	encoded := json2.encode(meta)
+	raw := serde_json.raw_json_value(&encoded)!
+	fields := raw.object_fields()!
+	mut found := false
+	for index in 0 .. fields.len {
+		field := &fields[index]
+		if field.name == 'dynamic_tools' {
+			assert field.value.text == '[${canonical}]'
+			found = true
+		}
+	}
+	assert found
+	decoded := session_dynamic_tools_field_for_test(&encoded)!
+	assert decoded.has_value
+	assert decoded.tools.len == 1
+	assert decoded.tools[0].serialize_json()! == canonical
+}
+
+fn test_session_dynamic_tools_field_retains_option_and_error_states() ! {
+	absent := '{}'
+	null_text := '{"dynamic_tools":null}'
+	empty := '{"dynamic_tools":[]}'
+	assert !session_dynamic_tools_field_for_test(&absent)!.has_value
+	assert !session_dynamic_tools_field_for_test(&null_text)!.has_value
+	assert session_dynamic_tools_field_for_test(&empty)!.has_value
+	invalid := '{"dynamic_tools":[{"name":"missing-description","inputSchema":{}}]}'
+	if _ := session_dynamic_tools_field_for_test(&invalid) {
+		assert false
+	} else {
+		assert err.msg() == 'missing field `description`'
+	}
+	duplicate := '{"dynamic_tools":null,"dynamic_tools":[]}'
+	if _ := session_dynamic_tools_field_for_test(&duplicate) {
+		assert false
+	} else {
+		assert err.msg() == 'duplicate field `dynamic_tools`'
+	}
 }
 
 // Keeps the path-oriented comparison helper from the Rust tests while using V's owned arrays.
@@ -79,12 +163,22 @@ fn sorted_writable_roots(input []WritableRoot) []WritableRoot {
 	return roots
 }
 
-fn dynamic_tools_for_test(value json2.Any) []DynamicToolSpec {
-	return dynamic_tools_decode(value) or { []DynamicToolSpec{} }
-}
-
-fn dynamic_tools_decode(value json2.Any) ![]DynamicToolSpec {
-	return dynamic_tools.deserialize_dynamic_tool_specs(value)
+// Isolate the source's #[serde(default, deserialize_with = ...)] field visitor.
+// Decode failures propagate; absence is the source's None default.
+fn session_dynamic_tools_field_for_test(encoded &string) !dynamic_tools.OptionalDynamicToolSpecs {
+	raw := serde_json.raw_json_value(encoded)!
+	fields := raw.object_fields()!
+	mut result := dynamic_tools.OptionalDynamicToolSpecs{}
+	mut seen := false
+	for index in 0 .. fields.len {
+		field := &fields[index]
+		if field.name == 'dynamic_tools' {
+			if seen { return error('duplicate field `dynamic_tools`') }
+			result = dynamic_tools.deserialize_dynamic_tool_specs(&field.value.text)!
+			seen = true
+		}
+	}
+	return result
 }
 
 fn sandbox_policy_allows_read(policy &SandboxPolicy, _path string, _cwd string) bool {

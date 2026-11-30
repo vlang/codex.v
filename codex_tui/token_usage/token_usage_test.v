@@ -192,18 +192,31 @@ fn test_ignored_json_strings_and_nested_keys_allow_lone_surrogates() {
 
 fn test_actual_json_struct_keys_require_valid_surrogate_pairs() {
 	usage := TokenUsage{}.serialize()
-	for invalid_key in [r'\uD800', r'\uDC00', r'\uD800\u0041', r'prefix\uD800suffix'] {
-		encoded := '{"${invalid_key}":null,${usage[1..]}'
+	// serde_json 1.0.149 src/read.rs::parse_unicode_escape(validate=true).
+	// A leading surrogate consumes an unexpected following byte before
+	// UnexpectedEndOfHexEscape; a trailing surrogate or wrong second codepoint
+	// fails after its four hex digits. field_name parses each raw quoted key,
+	// so these positions belong to that key slice, including its opening quote.
+	for pair in [
+		[r'\uD800', 'unexpected end of hex escape at line 1 column 8'],
+		[r'\uDC00', 'lone leading surrogate in hex escape at line 1 column 7'],
+		[r'\uD800\u0041', 'lone leading surrogate in hex escape at line 1 column 13'],
+		[r'prefix\uD800suffix', 'unexpected end of hex escape at line 1 column 14'],
+	] {
+		encoded := '{"${pair[0]}":null,${usage[1..]}'
 		TokenUsage.deserialize(&encoded) or {
-			assert err.msg().contains('surrogate')
+			assert err.msg() == pair[1]
 			continue
 		}
 		assert false, 'invalid surrogate struct key was accepted'
 	}
-	for invalid_key in [r'\uD800', r'\uDC00'] {
-		encoded := '{"${invalid_key}":null,"total_token_usage":${usage},"last_token_usage":${usage}}'
+	for pair in [
+		[r'\uD800', 'unexpected end of hex escape at line 1 column 8'],
+		[r'\uDC00', 'lone leading surrogate in hex escape at line 1 column 7'],
+	] {
+		encoded := '{"${pair[0]}":null,"total_token_usage":${usage},"last_token_usage":${usage}}'
 		TokenUsageInfo.deserialize(&encoded) or {
-			assert err.msg().contains('surrogate')
+			assert err.msg() == pair[1]
 			continue
 		}
 		assert false, 'invalid surrogate info key was accepted'
@@ -211,7 +224,7 @@ fn test_actual_json_struct_keys_require_valid_surrogate_pairs() {
 	// Struct fields nested inside known TokenUsageInfo values still require Unicode keys.
 	nested := '{"total_token_usage":{' + r'"\uD800":null,' + '${usage[1..]},"last_token_usage":${usage}}'
 	TokenUsageInfo.deserialize(&nested) or {
-		assert err.msg().contains('surrogate')
+		assert err.msg() == 'unexpected end of hex escape at line 1 column 8'
 		return
 	}
 	assert false, 'invalid surrogate key in known nested struct was accepted'

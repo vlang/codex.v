@@ -5,6 +5,8 @@ pub struct IgnoredAny {}
 
 // STUB: raw serde visitor input retains duplicate fields and discards arbitrary
 // JSON values without finite-number conversions, as IgnoredAny requires.
+// The V string carries raw input bytes here. SliceRead validates UTF-8 only
+// when a field/key string is visited; IgnoredAny may skip invalid string bytes.
 pub struct RawJsonValue {
 pub:
 	text string
@@ -19,11 +21,11 @@ pub:
 
 // STUB: validates complete raw JSON via the established ignored-value parser.
 pub fn raw_json_value(text &string) !RawJsonValue {
-	mut parser := Parser{ text: text }
+	mut parser := Parser{ text: text, slice_input: true }
 	parser.ignore_value()!
 	parser.skip_space()
 	if parser.position != text.len {
-		return error('trailing characters')
+		return parser.peek_fail(.trailing_characters)
 	}
 	return RawJsonValue{ text: text.trim_space().clone() }
 }
@@ -54,7 +56,7 @@ pub fn (value &RawJsonValue) string_owned() !string {
 	if value.text.len == 0 || value.text[0] != `"` {
 		return error('invalid type: ${value.unexpected()}, expected a string')
 	}
-	mut parser := Parser{ text: &value.text }
+	mut parser := Parser{ text: &value.text, slice_input: true }
 	return parser.parse_string()!
 }
 
@@ -63,7 +65,7 @@ pub fn (value &RawJsonValue) object_fields() ![]RawJsonField {
 	if value.text.len == 0 || value.text[0] != `{` {
 		return error('invalid type: ${value.unexpected()}, expected a map')
 	}
-	mut parser := Parser{ text: &value.text, position: 1 }
+	mut parser := Parser{ text: &value.text, position: 1, slice_input: true }
 	mut fields := []RawJsonField{}
 	parser.skip_space()
 	if parser.position < value.text.len && value.text[parser.position] == `}` {
@@ -97,7 +99,7 @@ pub fn (value &RawJsonValue) sequence_values() ![]RawJsonValue {
 	if value.text.len == 0 || value.text[0] != `[` {
 		return error('invalid type: ${value.unexpected()}, expected a sequence')
 	}
-	mut parser := Parser{ text: &value.text, position: 1 }
+	mut parser := Parser{ text: &value.text, position: 1, slice_input: true }
 	mut values := []RawJsonValue{}
 	parser.skip_space()
 	if parser.position < value.text.len && value.text[parser.position] == `]` {

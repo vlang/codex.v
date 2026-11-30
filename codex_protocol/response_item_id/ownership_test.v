@@ -96,7 +96,7 @@ fn test_transparent_decode_accepts_empty_and_escaped_strings_only() {
 	if _ := ResponseItemId.deserialize_json(&invalid_utf8) {
 		assert false
 	} else {
-		assert err.msg() == 'invalid unicode code point'
+		assert err.msg() == 'invalid unicode code point at line 1 column 3'
 	}
 }
 

@@ -110,9 +110,20 @@ fn test_deserialize_rejects_wrong_types_and_malformed_json() {
 	}
 }
 
-fn test_unknown_fields_use_strict_content_buffering() {
-	for input in ['{"type":"add","content":"x","ignored":1e999}',
-		'{"type":"add","content":"x","ignored":"\\ud800"}', '{"type":"add","content":"x","ignored":[}',
+fn test_unknown_fields_preserve_arbitrary_precision_content_buffering() {
+	// TaggedContentVisitor buffers AP numbers through NumberDeserializer's
+	// map representation. Ignored fields need not fit a finite machine float,
+	// and private Number/RawValue keys remain ordinary Content map entries.
+	expected := FileChange(Add{ content: 'x' })
+	for ignored in ['1e999', '18446744073709551616', '-9223372036854775809',
+		'{"$serde_json::private::Number":"not a number"}',
+		'{"$serde_json::private::RawValue":"not JSON"}'] {
+		input := '{"type":"add","content":"x","ignored":${ignored}}'
+		actual := FileChange.deserialize_json(&input) or { panic(err) }
+		assert actual.equals(&expected)
+	}
+	for input in ['{"type":"add","content":"x","ignored":"\\ud800"}',
+		'{"type":"add","content":"x","ignored":[}',
 		'{"type":"update","unified_diff":"x","content":"\\udc00"}'] {
 		if _ := FileChange.deserialize_json(&input) {
 			assert false, input

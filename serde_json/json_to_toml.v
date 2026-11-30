@@ -23,8 +23,7 @@ pub struct Null {}
 // Represents a JSON number, whether integer or floating point.
 //
 // Codex's exec-server-protocol enables arbitrary_precision, whose Number::N
-// is String. The existing from_str parser still normalizes bounded numbers;
-// this dependency boundary does not replace or extend that parser.
+// is String. The Value parser uses the same source feature selection.
 @[noinit]
 pub struct Number {
 	n string
@@ -65,11 +64,15 @@ pub fn (value Value) into_variant() ValueVariant {
 // If the Number is an integer, represent it as i64 if possible. Returns
 // None otherwise. The arbitrary_precision source branch parses its string.
 pub fn (number &Number) as_i64() ?i64 {
-	return backend_banners_parse_decimal_i64(&number.n, true)
+	return parse_rust_i64(&number.n)
 }
 
 // Represents the number as f64 if possible. Returns None otherwise.
 pub fn (number &Number) as_f64() ?f64 {
+	return number_text_as_f64(&number.n)
+}
+
+fn number_text_as_f64(text &string) ?f64 {
 	// Rust's str::parse<f64> is mapped to the C runtime's correctly rounded
 	// decimal conversion for Number's JSON-number grammar. V's atof64 keeps
 	// only 18 significant digits, so it cannot represent this source operation
@@ -78,8 +81,8 @@ pub fn (number &Number) as_f64() ?f64 {
 	// This mapping uses the V program's unchanged C numeric locale and
 	// round-to-nearest-even environment; the repository does not mutate either.
 	mut end := &char(unsafe { nil })
-	value := unsafe { C.strtod(number.n.str, &end) }
-	if end == &char(number.n.str) || end != unsafe { &char(number.n.str + number.n.len) }
+	value := unsafe { C.strtod(text.str, &end) }
+	if end == &char(text.str) || end != unsafe { &char(text.str + text.len) }
 		|| math.is_inf(value, 0) || math.is_nan(value) {
 		return none
 	}
@@ -140,13 +143,10 @@ mut:
 
 // serde_json::Map's IntoIterator implementation, consuming its storage.
 pub fn (object Map) into_iter() MapIntoIter {
-	mut iter := MapIntoIter{ keys: object.keys, values: object.values }
-	// As in the existing std_iter Vec adapter, reverse in place and pop so V
-	// moves owning elements rather than cloning them during value iteration.
-	// The parallel arrays have equal length by Value's object invariant.
-	iter.keys.reverse_in_place()
-	iter.values.reverse_in_place()
-	return iter
+	// Each live array range advances with next, just as IndexMap's owning
+	// iterator advances through entries. pop_left preserves forward destruction
+	// of entries that remain when the iterator is dropped.
+	return MapIntoIter{ keys: object.keys, values: object.values }
 }
 
 // Iterator::next from src/map.rs's delegate_iterator! expansion, specialized
@@ -155,5 +155,5 @@ pub fn (mut iter MapIntoIter) next() ?MapEntry {
 	if iter.keys.len == 0 {
 		return none
 	}
-	return MapEntry{ key: iter.keys.pop(), value: iter.values.pop() }
+	return MapEntry{ key: iter.keys.pop_left(), value: iter.values.pop_left() }
 }
