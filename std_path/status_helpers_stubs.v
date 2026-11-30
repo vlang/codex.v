@@ -24,33 +24,3 @@ pub fn (path &Path) file_name() ?string {
 	view := Path{ source: path.source, start: component.start, end: component.end }
 	return view.to_string_lossy()
 }
-
-// STUB: Rust Path equality compares normalized lexical components, not the
-// raw repeated separators or non-leading '.' retained in path byte storage.
-pub fn (path &Path) equals(other &Path) bool {
-	left := path_components(path)
-	right := path_components(other)
-	if left.len != right.len {
-		return false
-	}
-	for i in 0 .. left.len {
-		if left[i].kind != right[i].kind {
-			return false
-		}
-		if left[i].kind == .root {
-			continue
-		}
-		$if windows {
-			if left[i].kind == .prefix {
-				if !windows_prefix_equal(path, &left[i].prefix, other, &right[i].prefix) {
-					return false
-				}
-				continue
-			}
-		}
-		if (*path.source)[left[i].start..left[i].end] != (*other.source)[right[i].start..right[i].end] {
-			return false
-		}
-	}
-	return true
-}

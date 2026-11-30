@@ -105,7 +105,7 @@ fn test_failed_set_preserves_mode_and_stack_and_returns_the_native_error() {
 		failed = true
 		assert err is std_io.Error
 		if err is std_io.Error {
-			assert err.kind() == .other
+			assert err.kind() == .uncategorized
 			assert err.code() == int(i32(u32(0xf123_4567)))
 			assert err.msg() == 'fixture Windows error 4045620583 (os error -249346713)'
 		}

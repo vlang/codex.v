@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "scope": "Continuation after PR #5: four complete Codex concrete runtime owners plus explicitly selected dependency operations and caller migrations. This is a source map, not a repository-wide completion or validation report.",
+  "scope": "Source map for the current continuation after PR #6 and the retained PR #6 records: complete concrete Codex runtime owners, selected source-translated dependencies, and explicit remaining boundaries. This is not a repository-wide completion claim.",
   "translation_repository": "https://github.com/vlang/codex.v",
   "baseline": {
-    "pull_request": 5,
-    "squash_commit": "59328a6f94ea19098850ad0ee5a89ad7f9519fbf",
-    "commit_url": "https://github.com/vlang/codex.v/commit/59328a6f94ea19098850ad0ee5a89ad7f9519fbf"
+    "pull_request": 6,
+    "squash_commit": "bb23137b6dfa81e84aa4cbb96d62c4385b6a0f58",
+    "commit_url": "https://github.com/vlang/codex.v/commit/bb23137b6dfa81e84aa4cbb96d62c4385b6a0f58"
   },
   "path_convention": "v_* and fixture/license paths are relative to this repository; source paths are relative to the named upstream repository and carry pinned commit URLs.",
   "source_repositories": {
@@ -32,12 +32,30 @@
       "commit": "59807616e1fa2540724bfbac14d7976d7e4a3860",
       "version": "1.95.0",
       "commit_url": "https://github.com/rust-lang/rust/commit/59807616e1fa2540724bfbac14d7976d7e4a3860"
+    },
+    "wildmatch": {
+      "repository": "https://github.com/becheran/wildmatch",
+      "version": "2.6.1",
+      "tag": "v2.6.1",
+      "commit": "ca6568be7e9cf5b4487bae0ca5c8068bf27e6c38",
+      "commit_url": "https://github.com/becheran/wildmatch/commit/ca6568be7e9cf5b4487bae0ca5c8068bf27e6c38",
+      "published_crate_sha256": "29333c3ea1ba8b17211763463ff24ee84e41c78224c16b001cd907e663a38c68",
+      "verification": "Cargo.lock checksum and .cargo_vcs_info.json match; published lib/LICENSE differences from git are CRLF-only."
     }
   },
   "source_totals": {
-    "complete_codex_runtime_files": 4,
-    "codex_source_lines": 805,
-    "original_codex_tests": 3
+    "complete_codex_runtime_files": 7,
+    "codex_runtime_source_lines": 1261,
+    "companion_test_source_lines": 156,
+    "codex_source_lines": 1417,
+    "original_codex_tests": 9,
+    "current_continuation": {
+      "complete_runtime_owners": 3,
+      "runtime_source_lines": 456,
+      "companion_test_lines": 156,
+      "original_tests": 6,
+      "original_windows_only_tests": 2
+    }
   },
   "runtime_owners": [
     {
@@ -340,6 +358,290 @@
         "Retain camelCase wire fields, required entries and rolloutIds, entry/rollout ordering, and MemoryCitation Default.",
         "Keep direct u32 visitors for lineStart and lineEnd, including the direct negative-zero rejection.",
         "Preserve map/sequence visitors, duplicate-field detection, Clone, Eq and source-shaped Debug dispatch."
+      ]
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/protocol/src/shell_environment.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/shell_environment.rs",
+        "lines": 322,
+        "sha256": "e16f61ea96db99307e3d8d2eb2fbb1b6fc703ce0ca7651fa97170dd6e0557da0"
+      },
+      "companion_sources": [
+        {
+          "repository": "codex",
+          "path": "codex-rs/protocol/src/shell_environment_tests.rs",
+          "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/shell_environment_tests.rs",
+          "lines": 112,
+          "sha256": "8622509f2ee059b0927eb33595241513753bba697a8056efed294600c0b43429"
+        }
+      ],
+      "v_module": "codex_protocol.shell_environment",
+      "v_directory": "codex_protocol/shell_environment",
+      "status": "complete concrete runtime owner with the shared boundaries listed below",
+      "introduced_in_continuation_after_pr": 6,
+      "source_declarations": [
+        {
+          "line": 6,
+          "signature": "pub const CODEX_SESSION_ID_ENV_VAR: &str = \"CODEX_SESSION_ID\";"
+        },
+        {
+          "line": 7,
+          "signature": "pub const CODEX_THREAD_ID_ENV_VAR: &str = \"CODEX_THREAD_ID\";"
+        },
+        {
+          "line": 8,
+          "signature": "pub const CODEX_EXEC_SERVER_NOISE_AUTH_TOKEN_ENV_VAR: &str = \"CODEX_EXEC_SERVER_NOISE_AUTH_TOKEN\";"
+        },
+        {
+          "line": 9,
+          "signature": "pub const OPENAI_FEDERATION_RULE_ID_ENV_VAR: &str = \"OPENAI_FEDERATION_RULE_ID\";"
+        },
+        {
+          "line": 10,
+          "signature": "pub const OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR: &str = \"OPENAI_IDENTITY_TOKEN_FILE\";"
+        },
+        {
+          "line": 11,
+          "signature": "pub const OPENAI_WORKLOAD_IDENTITY_CONTEXT_ENV_VAR: &str = \"OPENAI_WORKLOAD_IDENTITY_CONTEXT\";"
+        },
+        {
+          "line": 14,
+          "signature": "pub const NON_INHERITABLE_ENV_VARS: &[&str] = &["
+        },
+        {
+          "line": 163,
+          "signature": "const UNIX_CORE_ENV_VARS: &[&str] = &["
+        },
+        {
+          "line": 169,
+          "signature": "pub const WINDOWS_CORE_ENV_VARS: &[&str] = &["
+        }
+      ],
+      "source_functions_including_tests": [
+        {
+          "line": 22,
+          "signature": "pub fn is_non_inheritable_env_var(name: &str) -> bool {"
+        },
+        {
+          "line": 33,
+          "signature": "pub fn scrub_non_inheritable_env_vars(command: &mut std::process::Command) {"
+        },
+        {
+          "line": 54,
+          "signature": "pub fn create_env("
+        },
+        {
+          "line": 61,
+          "signature": "pub fn create_env_from_vars<I>("
+        },
+        {
+          "line": 90,
+          "signature": "pub fn populate_env<I>("
+        },
+        {
+          "line": 211,
+          "signature": "fn make_vars(pairs: &[(&str, &str)]) -> Vec<(String, String)> {"
+        },
+        {
+          "line": 220,
+          "signature": "fn core_inherit_preserves_windows_startup_vars_case_insensitively() {"
+        },
+        {
+          "line": 272,
+          "signature": "fn create_env_inserts_pathext_on_windows_when_missing() {"
+        },
+        {
+          "line": 291,
+          "signature": "fn make_vars(pairs: &[(&str, &str)]) -> Vec<(String, String)> {"
+        },
+        {
+          "line": 299,
+          "signature": "fn core_inherit_preserves_non_windows_core_vars_case_insensitively() {"
+        }
+      ],
+      "source_comment_lines": 36,
+      "source_tests": {
+        "count": 5,
+        "names": [
+          "core_inherit_preserves_windows_startup_vars_case_insensitively",
+          "create_env_inserts_pathext_on_windows_when_missing",
+          "core_inherit_preserves_non_windows_core_vars_case_insensitively",
+          "non_inheritable_environment_is_removed_after_policy_overrides",
+          "command_scrubber_removes_names_from_real_child_environment"
+        ]
+      },
+      "v_implementation_files": [
+        "codex_protocol/shell_environment/ascii.v",
+        "codex_protocol/shell_environment/fixture_support.v",
+        "codex_protocol/shell_environment/shell_environment.v"
+      ],
+      "v_test_files": [
+        "codex_protocol/shell_environment/native_unicode_test.v",
+        "codex_protocol/shell_environment/ownership_test.v",
+        "codex_protocol/shell_environment/populate_env_test.v",
+        "codex_protocol/shell_environment/populate_env_windows_test.v",
+        "codex_protocol/shell_environment/scrubber_test.v",
+        "codex_protocol/shell_environment/test_support_test.v"
+      ],
+      "new_stub_markers": 0,
+      "remaining_stub_markers_in_owner": 0,
+      "behavior": [
+        "Preserve all six launch-context constants, non-inheritable variable list, case-insensitive classification and command scrubbing.",
+        "Apply None/Core/All inheritance lazily, default/custom exclusions, overrides, include-only filters, thread-ID insertion and final launch-context removal in source order.",
+        "Preserve Windows core-variable matching, case-insensitive override replacement and missing PATHEXT workaround.",
+        "Snapshot explicit command names before mutation; scrub inherited and explicit variables through real native Command environment removals."
+      ],
+      "boundaries": [
+        "Two original Windows-only tests are preserved for native Windows execution; Linux does not execute them.",
+        "Only the selected shell policy declarations/default/Clone/PartialEq are completed in config_types.rs; its whole owner and generators are not claimed."
+      ]
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/protocol/src/request_user_input.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/request_user_input.rs",
+        "lines": 103,
+        "sha256": "616c81d35b96785aa30766bedb50d4597aae219879b237b4a2ebbe8315242591"
+      },
+      "companion_sources": [
+        {
+          "repository": "codex",
+          "path": "codex-rs/protocol/src/request_user_input_tests.rs",
+          "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/request_user_input_tests.rs",
+          "lines": 44,
+          "sha256": "e183a78da97d11b3a0bba4e6545f3a1d172bc5ce41bb9157b086d18f01ee1919"
+        }
+      ],
+      "v_module": "codex_protocol.request_user_input",
+      "v_directory": "codex_protocol/request_user_input",
+      "status": "complete concrete runtime owner with the shared boundaries listed below",
+      "introduced_in_continuation_after_pr": 6,
+      "source_declarations": [
+        {
+          "line": 9,
+          "text": "pub struct RequestUserInputQuestionOption {"
+        },
+        {
+          "line": 15,
+          "text": "pub struct RequestUserInputQuestion {"
+        },
+        {
+          "line": 32,
+          "text": "pub struct RequestUserInputArgs {"
+        },
+        {
+          "line": 45,
+          "text": "pub struct RequestUserInputAnswer {"
+        },
+        {
+          "line": 50,
+          "text": "pub struct RequestUserInputResponse {"
+        },
+        {
+          "line": 55,
+          "text": "pub struct RequestUserInputEvent {"
+        },
+        {
+          "line": 73,
+          "text": "impl<'de> Deserialize<'de> for RequestUserInputEvent {"
+        },
+        {
+          "line": 74,
+          "text": "fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>"
+        },
+        {
+          "line": 79,
+          "text": "struct WireRequestUserInputEvent {"
+        }
+      ],
+      "source_functions_including_tests": [
+        {
+          "line": 74,
+          "text": "fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>"
+        }
+      ],
+      "source_comment_lines": 5,
+      "source_tests": {
+        "count": 1,
+        "names": [
+          "request_user_input_event_defaults_legacy_missing_is_blocking_to_true"
+        ]
+      },
+      "v_implementation_files": [
+        "codex_protocol/request_user_input/derive.v",
+        "codex_protocol/request_user_input/deserialize.v",
+        "codex_protocol/request_user_input/deserialize_input.v",
+        "codex_protocol/request_user_input/request_user_input.v",
+        "codex_protocol/request_user_input/serialize.v"
+      ],
+      "v_test_files": [
+        "codex_protocol/request_user_input/ownership_test.v",
+        "codex_protocol/request_user_input/request_user_input_test.v"
+      ],
+      "new_stub_markers": 0,
+      "remaining_stub_markers_in_owner": 0,
+      "behavior": [
+        "All six public structures and private WireRequestUserInputEvent, including compatibility deserialization of missing/null event isBlocking as true.",
+        "Direct JSON and consuming Value visitors preserve sequence/map forms, defaults, optional omissions, u64 range and negative-zero differences, duplicate-key replacement and missing-field order.",
+        "Deep Clone, equality, and delegated Debug preserve owned nested strings/options/maps."
+      ],
+      "boundaries": [
+        "Existing raw JSON adapter prevalidates syntax and does not rebase nested Data error positions.",
+        "JsonSchema/TS generators and the generic Serde ecosystem are separate dependencies, with no new placeholder code.",
+        "Direct ParsedCommand JSON entry point is translated; no new from-Value entry point is claimed for that enum.",
+        "Ordinary V GC does not promise Rust lexical Drop; direct ownership and no-GC builds are separately checked."
+      ]
+    },
+    {
+      "source": {
+        "repository": "codex",
+        "path": "codex-rs/protocol/src/parse_command.rs",
+        "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/parse_command.rs",
+        "lines": 31,
+        "sha256": "aa57d7d46ece71f10601d0178db6ef2d50a0bfa91c756359ee22f60139be9f31"
+      },
+      "companion_sources": [],
+      "v_module": "codex_protocol.parse_command",
+      "v_directory": "codex_protocol/parse_command",
+      "status": "complete concrete runtime owner with the shared boundaries listed below",
+      "introduced_in_continuation_after_pr": 6,
+      "source_declarations": [
+        {
+          "line": 9,
+          "text": "pub enum ParsedCommand {"
+        }
+      ],
+      "source_functions_including_tests": [],
+      "source_comment_lines": 4,
+      "source_tests": {
+        "count": 0,
+        "names": []
+      },
+      "v_implementation_files": [
+        "codex_protocol/parse_command/derive.v",
+        "codex_protocol/parse_command/deserialize.v",
+        "codex_protocol/parse_command/parse_command.v",
+        "codex_protocol/parse_command/serialize.v"
+      ],
+      "v_test_files": [
+        "codex_protocol/parse_command/ownership_test.v",
+        "codex_protocol/parse_command/parse_command_test.v"
+      ],
+      "new_stub_markers": 0,
+      "remaining_stub_markers_in_owner": 0,
+      "behavior": [
+        "All four ParsedCommand payload variants, native PathBuf ownership, Clone, path-aware equality, delegated Debug, and internal-tag JSON codecs.",
+        "No command parsing or execution algorithm is introduced: the upstream source owner defines the output enum.",
+        "Content buffering, explicit null options, field order, duplicate/required fields and invalid-native-path serialization match the selected Serde sources."
+      ],
+      "boundaries": [
+        "Existing raw JSON adapter prevalidates syntax and does not rebase nested Data error positions.",
+        "JsonSchema/TS generators and the generic Serde ecosystem are separate dependencies, with no new placeholder code.",
+        "Direct ParsedCommand JSON entry point is translated; no new from-Value entry point is claimed for that enum.",
+        "Ordinary V GC does not promise Rust lexical Drop; direct ownership and no-GC builds are separately checked."
       ]
     }
   ],
@@ -866,7 +1168,7 @@
     },
     {
       "id": "serde_concrete_derive_expansions",
-      "status": "source-guided concrete expansions in the four runtime owners",
+      "status": "source-guided concrete expansions in six runtime owners",
       "source_files": [
         {
           "repository": "serde",
@@ -907,6 +1209,11 @@
           "repository": "serde",
           "path": "serde_core/src/de/impls.rs",
           "url": "https://github.com/serde-rs/serde/blob/a866b336f14aa57a07f0d0be9f8762746e64ecb4/serde_core/src/de/impls.rs"
+        },
+        {
+          "repository": "serde",
+          "path": "serde_derive/src/de.rs",
+          "url": "https://github.com/serde-rs/serde/blob/a866b336f14aa57a07f0d0be9f8762746e64ecb4/serde_derive/src/de.rs"
         }
       ],
       "source_items": [
@@ -918,7 +1225,9 @@
         "codex_protocol/mcp",
         "codex_protocol/dynamic_tools",
         "codex_protocol/realtime",
-        "codex_protocol/memory_citation"
+        "codex_protocol/memory_citation",
+        "codex_protocol/request_user_input",
+        "codex_protocol/parse_command"
       ],
       "representation_adaptations": [
         "Rust payload enums use typed V payload wrappers or explicit active-variant discriminants.",
@@ -927,7 +1236,579 @@
       ],
       "boundaries": [
         "General derive macro expansion, custom Serde trait ecosystems, JsonSchema and TypeScript generators are not implemented by these concrete codecs."
+      ],
+      "extended_in_continuation_after_pr": 6
+    },
+    {
+      "id": "shell_environment_policy",
+      "status": "complete selected source surface; not the whole dependency crate",
+      "introduced_in_continuation_after_pr": 6,
+      "source_files": [
+        {
+          "repository": "codex",
+          "path": "codex-rs/protocol/src/config_types.rs",
+          "url": "https://github.com/openai/codex/blob/8e694e955ae02ca737230a5468c55d5847074072/codex-rs/protocol/src/config_types.rs"
+        }
+      ],
+      "source_items": [
+        "ShellEnvironmentPolicyInherit declaration/default/Clone",
+        "EnvironmentVariablePattern alias and constructors",
+        "ShellEnvironmentPolicy fields/default/Clone/PartialEq"
+      ],
+      "v_directories": [
+        "codex_protocol/config_types"
+      ],
+      "representation_adaptations": [
+        "V nominal aliases require constructor forwarding to the translated wildmatch owner."
+      ],
+      "boundaries": [
+        "Other config_types.rs declarations and schema/Serde/TS generation are outside this selected dependency surface."
       ]
+    },
+    {
+      "id": "wildmatch_active_runtime",
+      "status": "complete selected source surface; not the whole dependency crate",
+      "introduced_in_continuation_after_pr": 6,
+      "source_files": [
+        {
+          "repository": "wildmatch",
+          "path": "src/lib.rs",
+          "url": "https://github.com/becheran/wildmatch/blob/ca6568be7e9cf5b4487bae0ca5c8068bf27e6c38/src/lib.rs"
+        }
+      ],
+      "source_items": [
+        "WildMatch",
+        "WildMatchPattern",
+        "fmt::Display::fmt",
+        "WILDCARDS_DIFFER",
+        "new",
+        "new_case_insensitive",
+        "is_match",
+        "matches",
+        "pattern",
+        "pattern_chars",
+        "is_case_insensitive",
+        "PartialEq<&str>::eq",
+        "derived Debug",
+        "derived Clone",
+        "derived PartialEq",
+        "derived PartialOrd",
+        "derived Default"
+      ],
+      "v_directories": [
+        "wildmatch"
+      ],
+      "representation_adaptations": [
+        "Rust char const generics map to immutable rune configuration; duplicate wildcard assertion occurs at construction instead of compile time.",
+        "Rust borrowed Chars iterator maps to a Unicode scalar array with copied cursor positions.",
+        "Rust PartialEq<&str> maps to equals_str because V does not overload one operator for different right-hand types.",
+        "Rust same-instantiation PartialOrd returns -1/0/1; unlike configurations are not comparable.",
+        "The serde feature is not enabled by pinned Codex Cargo dependencies; its conditional derives are not part of this active runtime translation."
+      ],
+      "boundaries": [
+        "The serde feature is disabled by the pinned workspace, so optional feature-gated derives are not active."
+      ],
+      "declaration_mapping": {
+        "WildMatch": "WildMatch alias and forwarding constructors",
+        "WildMatchPattern": "WildMatchPattern with immutable wildcard rune configuration",
+        "fmt::Display::fmt": "fmt[F] and str",
+        "WILDCARDS_DIFFER": "source assertion in new_with_wildcards",
+        "new": "new and new_with_wildcards preserve reverse scan / rotate_left / truncate",
+        "new_case_insensitive": "new_case_insensitive and explicit wildcard counterpart",
+        "is_match": "deprecated is_match delegate",
+        "matches": "same character matcher state transitions, iterator cursor snapshots",
+        "pattern": "pattern returns an owned string",
+        "pattern_chars": "pattern_chars returns &[]rune",
+        "is_case_insensitive": "is_case_insensitive",
+        "PartialEq<&str>::eq": "equals_str",
+        "derived Debug": "debug_fmt caller builder with pattern/case_insensitive fields",
+        "derived Clone": "clone preserves configuration and clones scalar allocation",
+        "derived PartialEq": "equals and ==",
+        "derived PartialOrd": "partial_cmp and <",
+        "derived Default": "default and default_with_wildcards"
+      },
+      "original_tests": [
+        "is_match_random",
+        "is_match",
+        "is_match_case_insensitive",
+        "no_match",
+        "no_match_long",
+        "match_long",
+        "complex_pattern",
+        "complex_pattern_alternative_wildcards",
+        "compare_via_equal",
+        "compare_empty",
+        "compare_default",
+        "compare_wild_match",
+        "print_string",
+        "to_string_f",
+        "to_string_with_star",
+        "to_string_with_question_sign",
+        "to_string_empty"
+      ],
+      "original_parameter_cases": 93,
+      "random_test": "Original 1,000-pattern generator/ranges and assertions retained."
+    },
+    {
+      "id": "rust_native_environment_and_os_strings",
+      "status": "complete selected source surface; not the whole dependency crate",
+      "introduced_in_continuation_after_pr": 6,
+      "source_files": [
+        {
+          "repository": "rust",
+          "path": "library/std/src/env.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/env.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/env/unix.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/env/unix.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/env/windows.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/env/windows.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/env/common.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/env/common.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/pal/unix/os.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/pal/unix/os.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/pal/windows/os.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/pal/windows/os.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/pal/windows/mod.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/pal/windows/mod.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/fs/unix.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/fs/unix.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/ffi/os_str.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/ffi/os_str.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/os_str/bytes.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/os_str/bytes.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/os_str/wtf8.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/os_str/wtf8.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/alloc/src/wtf8/mod.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/alloc/src/wtf8/mod.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/core/src/wtf8.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/core/src/wtf8.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/core/src/char/decode.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/core/src/char/decode.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/core/src/str/lossy.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/core/src/str/lossy.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/tests/env.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/tests/env.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/tests/env_modify.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/tests/env_modify.rs"
+        }
+      ],
+      "source_items": [
+        "env::vars",
+        "env::vars_os",
+        "Vars/VarsOs::next",
+        "Vars/VarsOs::size_hint",
+        "Vars/VarsOs::fmt",
+        "env::var_os<&str>",
+        "env::var_os<&OsStr>",
+        "env::current_exe",
+        "OsString::from(String)",
+        "OsString::from_vec",
+        "OsString::clone",
+        "OsString::into_string",
+        "OsStr::to_str",
+        "OsStr::to_os_string",
+        "OsStr::Debug",
+        "OsString::from_wide",
+        "OsStr::encode_wide collecting adapter"
+      ],
+      "v_directories": [
+        "std_env",
+        "std_ffi"
+      ],
+      "representation_adaptations": [
+        "Unix strings retain arbitrary bytes; Windows strings retain WTF-8, including lone UTF-16 surrogates.",
+        "Windows environment snapshot ownership is copied into V storage and the OS block released immediately; parsing and Unicode rejection remain lazy.",
+        "Borrowed optional strings use Copy pointer/presence descriptors; owned conversions move or clone at source boundaries.",
+        "Native allocation buffers are copied once into V owners and released with their actual C allocator."
+      ],
+      "boundaries": [
+        "Platform-specific current_exe mappings outside the translated target set are explicit compile-time boundaries.",
+        "Test-private environment mutation helpers retain native source behavior; this does not claim the complete public std::env API."
+      ]
+    },
+    {
+      "id": "rust_command_output_and_environment_changes",
+      "status": "complete selected source surface; not the whole dependency crate",
+      "introduced_in_continuation_after_pr": 6,
+      "source_files": [
+        {
+          "repository": "rust",
+          "path": "library/std/src/process.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/process.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/process/env.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/process/env.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/process/mod.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/process/mod.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/process/unix/common.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/process/unix/common.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/process/unix/unix.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/process/unix/unix.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/process/windows.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/process/windows.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/pipe/unix.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/pipe/unix.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/process/windows/child_pipe.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/process/windows/child_pipe.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/process/windows/tests.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/process/windows/tests.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/pal/windows/handle.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/pal/windows/handle.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/pal/windows/mod.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/pal/windows/mod.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/pal/windows/os.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/pal/windows/os.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/env/windows.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/env/windows.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/stdio/windows.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/stdio/windows.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/path/windows.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/path/windows.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/path/windows_prefix.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/path/windows_prefix.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/path.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/path.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/core/src/wtf8.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/core/src/wtf8.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/net/connection/socket/unix.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/net/connection/socket/unix.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/fd/unix.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/fd/unix.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/args/windows.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/args/windows.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/io/mod.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/io/mod.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/alloc/src/raw_vec/mod.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/alloc/src/raw_vec/mod.rs"
+        }
+      ],
+      "source_items": [
+        "Command::new/arg/args/env/env_remove/env_clear/get_envs/stdin/stdout/stderr/output",
+        "CommandEnv capture/set/remove/clear/path tracking and CommandEnvs iteration/size hints",
+        "Stdio inherit/null/pipe; Output stdout/stderr; ExitStatus success/code",
+        "Unix posix_spawnp and fork/execvp output paths, shared env lock, CLOEXEC error channel, signal defaults, poll-based output collection and waitpid",
+        "Windows executable search/command quoting/environment block/CreateProcessW/native overlapped pipes/output collection/wait",
+        "Selected default_read_to_end/Vec growth/error behavior"
+      ],
+      "v_directories": [
+        "std_process"
+      ],
+      "representation_adaptations": [
+        "Sorted owned V arrays represent BTreeMap key/value operations with native Windows EnvKey ordering and first-key spelling retention.",
+        "C headers translate native syscall/handle operations and allocation transport; actual application behavior remains sourced from Rust.",
+        "Native byte vectors become byte-preserving owned V strings; raw error codes and typed source error tags are separate.",
+        "Native C int output slots use explicit i32 storage because the pinned V compiler int is platform-sized; signed values widen only by value.",
+        "Explicit drop_owned calls preserve consumed argument, rejected-key and transport-temporary destruction where the pinned V compiler omits lexical cleanup."
+      ],
+      "boundaries": [
+        "This does not implement every std::process public API or Unix process extension (cwd/uid/gid/pre_exec/process groups/pidfd/setsid).",
+        "Native Linux/macOS/Windows validation is reported separately from portable Windows quoting/path fixtures.",
+        "The suspended-thread source test requires creation_flags/spawn/kill APIs outside the selected Command::output surface."
+      ],
+      "original_windows_dependency_tests": {
+        "source_total": 6,
+        "translated": 5,
+        "portable_quoting": 2,
+        "native_platform": 3,
+        "unselected": "test_thread_handle"
+      },
+      "v_test_files": [
+        "std_process/keyboard_modes_stubs_test.v",
+        "std_process/native_windows_test.v",
+        "std_process/output_test.v",
+        "std_process/windows_quote_test.v"
+      ]
+    },
+    {
+      "id": "rust_native_io_error",
+      "status": "complete selected source surface; not the whole dependency crate",
+      "introduced_in_continuation_after_pr": 6,
+      "source_files": [
+        {
+          "repository": "rust",
+          "path": "library/std/src/io/error.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/io/error.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/io/error/unix.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/io/error/unix.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/io/error/windows.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/io/error/windows.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/pal/windows/c/windows_sys.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/pal/windows/c/windows_sys.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/alloc/src/string.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/alloc/src/string.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/core/src/str/lossy.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/core/src/str/lossy.rs"
+        }
+      ],
+      "source_items": [
+        "Complete ErrorKind declaration/Display/Debug names and Unix/Windows native-code decoding",
+        "Error native-code/string/simple-kind/constant-message representations, kind/raw_os_error/Display/Debug",
+        "Real XSI strerror_r and FormatMessageW formatting, HRESULT/NTSTATUS conversion, strict UTF-16 and lossy Unix diagnostics"
+      ],
+      "v_directories": [
+        "std_io"
+      ],
+      "representation_adaptations": [
+        "V IError requires an owned message and numeric code accessor; raw_os_error preserves None versus Some(0)."
+      ],
+      "boundaries": [
+        "Arbitrary boxed error payloads/downcasting and unrelated Cursor/read APIs are not completed.",
+        "Existing console test fixtures remain at their separate boundary; new native env/process errors always use real OS formatting."
+      ]
+    },
+    {
+      "id": "rust_pathbuf_components_and_equality",
+      "status": "complete selected source surface; not the whole dependency crate",
+      "introduced_in_continuation_after_pr": 6,
+      "source_files": [
+        {
+          "repository": "rust",
+          "path": "library/std/src/path.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/path.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/path/windows_prefix.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/path/windows_prefix.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/path/windows.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/path/windows.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/src/sys/path/unix.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/src/sys/path/unix.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/core/src/slice/cmp.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/core/src/slice/cmp.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/std/tests/path.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/std/tests/path.rs"
+        },
+        {
+          "repository": "serde",
+          "path": "serde_core/src/ser/impls.rs",
+          "url": "https://github.com/serde-rs/serde/blob/a866b336f14aa57a07f0d0be9f8762746e64ecb4/serde_core/src/ser/impls.rs"
+        },
+        {
+          "repository": "serde",
+          "path": "serde_core/src/de/impls.rs",
+          "url": "https://github.com/serde-rs/serde/blob/a866b336f14aa57a07f0d0be9f8762746e64ecb4/serde_core/src/de/impls.rs"
+        }
+      ],
+      "source_items": [
+        "PathBuf owned native constructors/Clone/as_path/equality/JSON serialization",
+        "Path::new/to_path_buf/equality",
+        "Selected Components state machine and Windows prefix parser"
+      ],
+      "v_directories": [
+        "std_path"
+      ],
+      "representation_adaptations": [
+        "Borrowed Path views retain source owners; owned PathBuf wraps the same byte storage.",
+        "Existing indexed scanner callers collect the source iterator without changing their public APIs."
+      ],
+      "boundaries": [
+        "not the complete std::path public API",
+        "no filesystem operations",
+        "no Cygwin-specific path mode",
+        "only equality projection and component-iteration cases from the multi-purpose source path tests",
+        "No complete generic Serde serializer, PathBuf generic From/AsRef trait ecosystem, PathBuf clone_from or std::path API claim.",
+        "No native Windows process execution; Windows path parsing and WTF-8 ownership are exercised as portable source fixtures.",
+        "Normal GC mode does not claim Rust deterministic Drop equivalence; direct ownership and ownership/no-GC runs validate the translated V owner boundaries."
+      ],
+      "source_fixture_cases": {
+        "unix_components": 30,
+        "windows_components": 57,
+        "path_equality": 21
+      }
+    },
+    {
+      "id": "rust_unicode_lowercase_and_debug_string",
+      "status": "complete selected source surface; not the whole dependency crate",
+      "introduced_in_continuation_after_pr": 6,
+      "source_files": [
+        {
+          "repository": "rust",
+          "path": "library/core/src/char/methods.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/core/src/char/methods.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/core/src/unicode/unicode_data.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/core/src/unicode/unicode_data.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/core/src/unicode/printable.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/core/src/unicode/printable.rs"
+        },
+        {
+          "repository": "rust",
+          "path": "library/core/src/fmt/mod.rs",
+          "url": "https://github.com/rust-lang/rust/blob/59807616e1fa2540724bfbac14d7976d7e4a3860/library/core/src/fmt/mod.rs"
+        }
+      ],
+      "source_items": [
+        "char::to_lowercase shared scalar mapping",
+        "Debug for str / escape_debug_ext selected runtime"
+      ],
+      "v_directories": [
+        "std_char",
+        "std_fmt",
+        "codex_utils_fuzzy_match"
+      ],
+      "representation_adaptations": [
+        "Extracted existing 1,488 lowercase mappings into std_char, preserving scalar expansion and existing fuzzy string helpers.",
+        "Existing Debug escape table and dispatch were audited without changing their algorithm or table bytes."
+      ],
+      "boundaries": [
+        "This is not the full formatting/Unicode API."
+      ],
+      "debug_scalar_audit": {
+        "rust_commit": "59807616e1fa2540724bfbac14d7976d7e4a3860",
+        "source_unicode_version": "17.0.0",
+        "scalars_checked": 1112064,
+        "table_ranges": 909,
+        "mismatch_count": 0,
+        "mismatches": [],
+        "table_sha256": "2d1a78676403d96b884671e000f89c13d7d57eb84d94058392c5e2ec70df6f99",
+        "method": "Direct executable translation of pinned printable.rs::check/is_printable and unicode_data.rs::skip_search/grapheme_extend using original source tables; compare each valid scalar with existing packed V escape ranges. Also read fmt::Debug for str and char::escape_debug_ext dispatch."
+      }
     }
   ],
   "caller_migrations": [
@@ -1095,12 +1976,12 @@
     }
   ],
   "remaining_boundaries": [
-    "The repository is still a partial port with existing stubs outside the four completed runtime owners.",
+    "The repository is still a partial port with existing stubs outside the completed runtime owners and selected dependency surfaces recorded here.",
     "Non-Value serde_json.to_value[T] still serializes and reparses; its STUB marker remains.",
     "Raw-field prevalidation can change error priority; complete nested line/column rebasing is unfinished.",
     "Generic parent/session codecs, custom Serde ecosystems and schema/TypeScript generators remain unfinished.",
     "Existing float rendering uses V Ryu rather than the pinned source zmij; Number as_f64 uses C strtod under unchanged numeric locale and nearest-even rounding.",
-    "Ordinary V GC does not supply Rust deterministic custom Drop timing; ownership-mode cleanup is the relevant mapping."
+    "Ordinary V GC does not promise Rust deterministic Drop. The pinned ownership compiler also omits some lexical-scope cleanup; selected native transport/consumed-owner drop boundaries are explicit, and direct ownership/no-GC tests are separately reported without claiming repository-wide leak freedom."
   ],
   "inventory_provenance": {
     "consolidated_topics": [
@@ -1108,9 +1989,24 @@
       "dynamic-tools",
       "realtime-citations",
       "iter",
-      "serde-encode"
+      "serde-encode",
+      "shell-environment",
+      "request-user-input",
+      "parsed-command",
+      "wildmatch",
+      "native-env-ffi",
+      "native-process-io",
+      "path-components",
+      "unicode-debug"
     ],
     "note": "Source declarations/tests/selections and representation boundaries are consolidated from the task inventories. Runtime logs, command results and workspace-specific checkout paths are intentionally omitted."
   },
-  "validation_document": "TRANSLATION_VALIDATION.md"
+  "validation_document": "TRANSLATION_VALIDATION.md",
+  "previous_baselines": [
+    {
+      "pull_request": 5,
+      "squash_commit": "59328a6f94ea19098850ad0ee5a89ad7f9519fbf",
+      "commit_url": "https://github.com/vlang/codex.v/commit/59328a6f94ea19098850ad0ee5a89ad7f9519fbf"
+    }
+  ]
 }

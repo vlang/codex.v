@@ -605,6 +605,121 @@ each object key string explicitly in normal builds. Backend-banner parsing
 retains the shared borrow of Rust's `Option::filter` predicate before returning
 the original owned result, preserving owners when GC is disabled.
 
+## Shell environments, user-input requests, and parsed commands
+
+This continuation starts from the PR #6 squash merge,
+`bb23137b6dfa81e84aa4cbb96d62c4385b6a0f58`. It keeps the same Codex and V pins.
+The selected Codex runtime owners and their companion tests were read and
+inventoried before translation. Their declarations, comments, source branches,
+errors, and original tests are retained.
+
+| Rust source, relative to `codex-rs/` | V owner | Runtime source lines | Original tests retained |
+| --- | --- | ---: | ---: |
+| `protocol/src/shell_environment.rs` and `shell_environment_tests.rs` | `codex_protocol.shell_environment` | 322 | 5, including 2 Windows-only tests |
+| `protocol/src/request_user_input.rs` and `request_user_input_tests.rs` | `codex_protocol.request_user_input` | 103 | 1 |
+| `protocol/src/parse_command.rs` | `codex_protocol.parse_command` | 31 | 0 |
+
+The three runtime owners contain 456 Rust lines. Their companion tests add 156
+lines, for 612 source lines and six original Codex tests in this continuation.
+Source-derived codec and ownership checks are additional V mapping tests; they
+are not counted as upstream tests. Each of the three completed V modules has
+zero stub markers.
+
+### Shell policy and actual child environments
+
+The shell environment translation preserves all six launch-context variable
+names, case-insensitive non-inheritable classification, and the command scrubber.
+The policy pipeline retains the source order: choose None/Core/All inheritance,
+apply default and custom exclusions, add explicit overrides, apply include-only
+filters, insert the optional thread ID, and finally remove launch-context values.
+It keeps lazy native-to-Unicode conversion, so a non-Unicode variable excluded by
+a non-inheriting policy is not decoded prematurely. Windows core-variable names,
+case-insensitive replacement, and the missing `PATHEXT` workaround follow the
+original platform branches.
+
+The scrubber reads inherited and explicitly configured command entries through
+their translated APIs, snapshots names before mutation, and applies real command
+environment removals. The original child-process test launches an actual child
+and examines its environment. It is not backed by fabricated command output.
+
+The required `ShellEnvironmentPolicyInherit`, `EnvironmentVariablePattern`, and
+`ShellEnvironmentPolicy` declarations, defaults, clone/equality operations are
+translated from `protocol/src/config_types.rs`. Other declarations and generated
+schema/TypeScript support in that source file remain outside this selected
+surface. Wildcard matching is translated from the active `wildmatch` 2.6.1 source
+at `ca6568be7e9cf5b4487bae0ca5c8068bf27e6c38`, with its license, documentation,
+17 original test functions, 93 parameter cases, and original 1,000-pattern random
+test. The existing Unicode lowercase table is shared through `std_char`; its
+1,488 mappings and scalar expansions retain the pinned Rust behavior.
+
+### Input and command protocol values
+
+All six request-user-input structures and the private compatibility wire
+structure now have their source runtime operations. A legacy event with missing
+or null `isBlocking` decodes as true. The direct JSON and consuming Value paths
+preserve their distinct numeric rules, sequence/map forms, defaults, optional
+omissions, duplicate handling, and required-field order. Deep clone, equality,
+and debug formatting retain owned nested strings, options, arrays, and maps.
+
+Parsed commands retain all four typed payload variants, their exact wire fields,
+internal tag, null options, buffered decoding, and clone/equality/debug behavior.
+The Rust owner defines this result enum; it does not contain a command-parser
+algorithm. Native `PathBuf` data is retained, and serialization of a path that
+cannot be represented as Unicode follows the selected Serde error path.
+
+### Required native and standard-library dependencies
+
+These owners required completing selected operations from the pinned Rust 1.95
+standard library (`59807616e1fa2540724bfbac14d7976d7e4a3860`). The exact sources
+and declarations are listed in [TRANSLATION_SOURCE_MAP.json](TRANSLATION_SOURCE_MAP.json).
+This work implements the required dependency surfaces, not the entire standard
+library crates.
+
+- `std_env` and `std_ffi` preserve Unix native bytes and Windows WTF-8, including
+  lone UTF-16 surrogates. Environment enumeration, lazy Unicode rejection,
+  `current_exe`, wide conversion, debug formatting, and the selected source tests
+  use actual platform APIs. Native C allocations are copied into V-owned storage
+  and released with their matching allocator. Unix process spawning and
+  environment access share the source's environment lock.
+- `std_process` now implements the selected Command construction, arguments,
+  environment setting/removal/clearing, borrowed environment iteration, stdio
+  selection, output collection, and exit status operations. Unix uses the source
+  `posix_spawnp`/fork/exec paths, CLOEXEC error protocol, signal defaults, poll-based
+  two-stream draining, and `waitpid`. Windows translates executable lookup,
+  argument quoting, environment block ordering, `CreateProcessW`, overlapped
+  native pipes, output collection, and waiting. Separate raw OS codes and typed
+  source error tags preserve the original error categories. C headers implement
+  the source's native calls and handle ownership; they do not substitute a new
+  application execution algorithm.
+- `std_io.Error` retains the complete source ErrorKind names and native code
+  classification, plus the selected native, custom-string, simple-kind, and
+  constant-message representations. OS diagnostics use real `strerror_r` or
+  `FormatMessageW`, with the source Unicode rules and Display/Debug formatting.
+  Unrelated Cursor operations and arbitrary boxed error/downcast support remain
+  outside this surface.
+- Native PathBuf construction, clone, borrowed views, path components, Windows
+  prefix parsing, equality, and selected JSON conversion now follow their Rust
+  owners. The source fixtures cover 30 Unix component cases, 57 Windows component
+  cases, and 21 equality cases. The existing Debug escape table was audited
+  against every Unicode scalar: all 1,112,064 valid scalar values agree, without
+  changing the table or algorithm.
+
+V representation adaptations remain explicit. A sorted owned array implements
+CommandEnv's BTreeMap operations and retains the first Windows key spelling on
+replacement. Optional borrows use pointer/presence descriptors. The native byte
+vectors become byte-preserving V strings at the ownership boundary. Explicit
+`drop_owned` calls preserve consumed arguments, rejected replacement keys, and
+transport temporaries where the pinned ownership compiler does not synthesize
+Rust's lexical destruction. Normal V GC still does not promise deterministic
+Rust Drop, and passing no-GC checks is not a repository-wide leak-freedom claim.
+
+The V-source marker audit against PR #6 removes 64 existing markers and adds none:
+2,726 markers in 343 V files become 2,662 in 333 V files. Existing markers in
+unrelated portions of `std_io`, `std_path`, and the wider application remain
+unfinished work. The new native-process implementation has no stub branch.
+Executable validation, platform limits, and CI results are recorded separately
+in [TRANSLATION_VALIDATION.md](TRANSLATION_VALIDATION.md).
+
 ## V adaptations and dependency boundaries
 
 - Rust borrowed string/path slices return owned V values where V cannot express
@@ -623,10 +738,11 @@ the original owned result, preserving owners when GC is disabled.
   by V. Runtime codecs, clone/equality operations, and source-used APIs are
   implemented explicitly. This is not a claim that the repository's missing
   schema or TypeScript generators have been translated.
-- Native Windows path adapters currently accept UTF-8 strings. They do not model
-  every non-Unicode Windows `OsString` value. Windows/macOS V type checks do not
-  compile the native C headers or execute platform syscalls; those platforms
-  still require native build and runtime validation.
+- The selected native OsString/PathBuf/process surfaces now retain Windows
+  WTF-8, including non-Unicode native strings. Older filesystem adapters still
+  have their separately recorded Unicode boundaries. A V cross-platform type
+  check does not compile native C headers or execute platform syscalls; native
+  platform results are identified explicitly in the validation record.
 - Existing dependency placeholders retain `// STUB:` comments naming their
   owners and remaining surface. New translations must implement required
   dependencies without introducing additional placeholders. Counts of markers

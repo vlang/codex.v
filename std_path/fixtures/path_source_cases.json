@@ -1,0 +1,733 @@
+{
+  "unix": [
+    {
+      "input": "",
+      "components": []
+    },
+    {
+      "input": "foo",
+      "components": [
+        "foo"
+      ]
+    },
+    {
+      "input": "/",
+      "components": [
+        "/"
+      ]
+    },
+    {
+      "input": "/foo",
+      "components": [
+        "/",
+        "foo"
+      ]
+    },
+    {
+      "input": "foo/",
+      "components": [
+        "foo"
+      ]
+    },
+    {
+      "input": "/foo/",
+      "components": [
+        "/",
+        "foo"
+      ]
+    },
+    {
+      "input": "foo/bar",
+      "components": [
+        "foo",
+        "bar"
+      ]
+    },
+    {
+      "input": "/foo/bar",
+      "components": [
+        "/",
+        "foo",
+        "bar"
+      ]
+    },
+    {
+      "input": "///foo///",
+      "components": [
+        "/",
+        "foo"
+      ]
+    },
+    {
+      "input": "///foo///bar",
+      "components": [
+        "/",
+        "foo",
+        "bar"
+      ]
+    },
+    {
+      "input": "./.",
+      "components": [
+        "."
+      ]
+    },
+    {
+      "input": "/..",
+      "components": [
+        "/",
+        ".."
+      ]
+    },
+    {
+      "input": "../",
+      "components": [
+        ".."
+      ]
+    },
+    {
+      "input": "foo/.",
+      "components": [
+        "foo"
+      ]
+    },
+    {
+      "input": "foo/..",
+      "components": [
+        "foo",
+        ".."
+      ]
+    },
+    {
+      "input": "foo/./",
+      "components": [
+        "foo"
+      ]
+    },
+    {
+      "input": "foo/./bar",
+      "components": [
+        "foo",
+        "bar"
+      ]
+    },
+    {
+      "input": "foo/../",
+      "components": [
+        "foo",
+        ".."
+      ]
+    },
+    {
+      "input": "foo/../bar",
+      "components": [
+        "foo",
+        "..",
+        "bar"
+      ]
+    },
+    {
+      "input": "./a",
+      "components": [
+        ".",
+        "a"
+      ]
+    },
+    {
+      "input": ".",
+      "components": [
+        "."
+      ]
+    },
+    {
+      "input": "./",
+      "components": [
+        "."
+      ]
+    },
+    {
+      "input": "a/b",
+      "components": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "input": "a//b",
+      "components": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "input": "a/./b",
+      "components": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "input": "a/b/c",
+      "components": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "input": ".foo",
+      "components": [
+        ".foo"
+      ]
+    },
+    {
+      "input": "a/.foo",
+      "components": [
+        "a",
+        ".foo"
+      ]
+    },
+    {
+      "input": "a/.rustfmt.toml",
+      "components": [
+        "a",
+        ".rustfmt.toml"
+      ]
+    },
+    {
+      "input": "a/.x.y.z",
+      "components": [
+        "a",
+        ".x.y.z"
+      ]
+    }
+  ],
+  "windows": [
+    {
+      "input": "",
+      "components": []
+    },
+    {
+      "input": "foo",
+      "components": [
+        "foo"
+      ]
+    },
+    {
+      "input": "/",
+      "components": [
+        "\\"
+      ]
+    },
+    {
+      "input": "\\",
+      "components": [
+        "\\"
+      ]
+    },
+    {
+      "input": "c:",
+      "components": [
+        "c:"
+      ]
+    },
+    {
+      "input": "c:\\",
+      "components": [
+        "c:",
+        "\\"
+      ]
+    },
+    {
+      "input": "c:/",
+      "components": [
+        "c:",
+        "\\"
+      ]
+    },
+    {
+      "input": "/foo",
+      "components": [
+        "\\",
+        "foo"
+      ]
+    },
+    {
+      "input": "foo/",
+      "components": [
+        "foo"
+      ]
+    },
+    {
+      "input": "/foo/",
+      "components": [
+        "\\",
+        "foo"
+      ]
+    },
+    {
+      "input": "foo/bar",
+      "components": [
+        "foo",
+        "bar"
+      ]
+    },
+    {
+      "input": "/foo/bar",
+      "components": [
+        "\\",
+        "foo",
+        "bar"
+      ]
+    },
+    {
+      "input": "///foo///",
+      "components": [
+        "\\",
+        "foo"
+      ]
+    },
+    {
+      "input": "///foo///bar",
+      "components": [
+        "\\",
+        "foo",
+        "bar"
+      ]
+    },
+    {
+      "input": "./.",
+      "components": [
+        "."
+      ]
+    },
+    {
+      "input": "/..",
+      "components": [
+        "\\",
+        ".."
+      ]
+    },
+    {
+      "input": "../",
+      "components": [
+        ".."
+      ]
+    },
+    {
+      "input": "foo/.",
+      "components": [
+        "foo"
+      ]
+    },
+    {
+      "input": "foo/..",
+      "components": [
+        "foo",
+        ".."
+      ]
+    },
+    {
+      "input": "foo/./",
+      "components": [
+        "foo"
+      ]
+    },
+    {
+      "input": "foo/./bar",
+      "components": [
+        "foo",
+        "bar"
+      ]
+    },
+    {
+      "input": "foo/../",
+      "components": [
+        "foo",
+        ".."
+      ]
+    },
+    {
+      "input": "foo/../bar",
+      "components": [
+        "foo",
+        "..",
+        "bar"
+      ]
+    },
+    {
+      "input": "./a",
+      "components": [
+        ".",
+        "a"
+      ]
+    },
+    {
+      "input": ".",
+      "components": [
+        "."
+      ]
+    },
+    {
+      "input": "./",
+      "components": [
+        "."
+      ]
+    },
+    {
+      "input": "a/b",
+      "components": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "input": "a//b",
+      "components": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "input": "a/./b",
+      "components": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "input": "a/b/c",
+      "components": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "input": "a\\b\\c",
+      "components": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "input": "\\a",
+      "components": [
+        "\\",
+        "a"
+      ]
+    },
+    {
+      "input": "c:\\foo.txt",
+      "components": [
+        "c:",
+        "\\",
+        "foo.txt"
+      ]
+    },
+    {
+      "input": "\\\\server\\share\\foo.txt",
+      "components": [
+        "\\\\server\\share",
+        "\\",
+        "foo.txt"
+      ]
+    },
+    {
+      "input": "\\\\server\\share",
+      "components": [
+        "\\\\server\\share",
+        "\\"
+      ]
+    },
+    {
+      "input": "\\\\server",
+      "components": [
+        "\\",
+        "server"
+      ]
+    },
+    {
+      "input": "\\\\?\\bar\\foo.txt",
+      "components": [
+        "\\\\?\\bar",
+        "\\",
+        "foo.txt"
+      ]
+    },
+    {
+      "input": "\\\\?\\bar",
+      "components": [
+        "\\\\?\\bar"
+      ]
+    },
+    {
+      "input": "\\\\?\\",
+      "components": [
+        "\\\\?\\"
+      ]
+    },
+    {
+      "input": "\\\\?\\UNC\\server\\share\\foo.txt",
+      "components": [
+        "\\\\?\\UNC\\server\\share",
+        "\\",
+        "foo.txt"
+      ]
+    },
+    {
+      "input": "\\\\?\\UNC\\server",
+      "components": [
+        "\\\\?\\UNC\\server"
+      ]
+    },
+    {
+      "input": "\\\\?\\UNC\\",
+      "components": [
+        "\\\\?\\UNC\\"
+      ]
+    },
+    {
+      "input": "\\\\?\\C:\\foo.txt",
+      "components": [
+        "\\\\?\\C:",
+        "\\",
+        "foo.txt"
+      ]
+    },
+    {
+      "input": "\\\\?\\C:\\",
+      "components": [
+        "\\\\?\\C:",
+        "\\"
+      ]
+    },
+    {
+      "input": "\\\\?\\C:",
+      "components": [
+        "\\\\?\\C:"
+      ]
+    },
+    {
+      "input": "\\\\?\\foo/bar",
+      "components": [
+        "\\\\?\\foo/bar"
+      ]
+    },
+    {
+      "input": "\\\\?\\C:/foo/bar",
+      "components": [
+        "\\\\?\\C:",
+        "\\",
+        "foo/bar"
+      ]
+    },
+    {
+      "input": "\\\\.\\foo\\bar",
+      "components": [
+        "\\\\.\\foo",
+        "\\",
+        "bar"
+      ]
+    },
+    {
+      "input": "\\\\.\\foo",
+      "components": [
+        "\\\\.\\foo",
+        "\\"
+      ]
+    },
+    {
+      "input": "\\\\.\\foo/bar",
+      "components": [
+        "\\\\.\\foo",
+        "\\",
+        "bar"
+      ]
+    },
+    {
+      "input": "\\\\.\\foo\\bar/baz",
+      "components": [
+        "\\\\.\\foo",
+        "\\",
+        "bar",
+        "baz"
+      ]
+    },
+    {
+      "input": "\\\\.\\",
+      "components": [
+        "\\\\.\\",
+        "\\"
+      ]
+    },
+    {
+      "input": "\\\\?\\a\\b\\",
+      "components": [
+        "\\\\?\\a",
+        "\\",
+        "b"
+      ]
+    },
+    {
+      "input": "\\\\?\\C:\\foo.txt.zip",
+      "components": [
+        "\\\\?\\C:",
+        "\\",
+        "foo.txt.zip"
+      ]
+    },
+    {
+      "input": "\\\\?\\C:\\.foo.txt.zip",
+      "components": [
+        "\\\\?\\C:",
+        "\\",
+        ".foo.txt.zip"
+      ]
+    },
+    {
+      "input": "\\\\?\\C:\\.foo",
+      "components": [
+        "\\\\?\\C:",
+        "\\",
+        ".foo"
+      ]
+    },
+    {
+      "input": "a/.x.y.z",
+      "components": [
+        "a",
+        ".x.y.z"
+      ]
+    }
+  ],
+  "compare": [
+    {
+      "left": "",
+      "right": "",
+      "equal": true,
+      "windows": false
+    },
+    {
+      "left": "foo",
+      "right": "",
+      "equal": false,
+      "windows": false
+    },
+    {
+      "left": "",
+      "right": "foo",
+      "equal": false,
+      "windows": false
+    },
+    {
+      "left": "foo",
+      "right": "foo",
+      "equal": true,
+      "windows": false
+    },
+    {
+      "left": "foo/",
+      "right": "foo",
+      "equal": true,
+      "windows": false
+    },
+    {
+      "left": "foo//",
+      "right": "foo",
+      "equal": true,
+      "windows": false
+    },
+    {
+      "left": "foo///",
+      "right": "foo",
+      "equal": true,
+      "windows": false
+    },
+    {
+      "left": "foo/.",
+      "right": "foo",
+      "equal": true,
+      "windows": false
+    },
+    {
+      "left": "foo/./bar",
+      "right": "foo/bar",
+      "equal": true,
+      "windows": false
+    },
+    {
+      "left": "foo/.//bar",
+      "right": "foo/bar",
+      "equal": true,
+      "windows": false
+    },
+    {
+      "left": "foo//./bar",
+      "right": "foo/bar",
+      "equal": true,
+      "windows": false
+    },
+    {
+      "left": "foo/bar",
+      "right": "foo",
+      "equal": false,
+      "windows": false
+    },
+    {
+      "left": "foo/bar",
+      "right": "foobar",
+      "equal": false,
+      "windows": false
+    },
+    {
+      "left": "foo/bar/baz",
+      "right": "foo/bar",
+      "equal": false,
+      "windows": false
+    },
+    {
+      "left": "foo/bar",
+      "right": "foo/bar/baz",
+      "equal": false,
+      "windows": false
+    },
+    {
+      "left": "./foo/bar/",
+      "right": ".",
+      "equal": false,
+      "windows": false
+    },
+    {
+      "left": "C:\\src\\rust\\cargo-test\\test\\Cargo.toml",
+      "right": "c:\\src\\rust\\cargo-test\\test",
+      "equal": false,
+      "windows": true
+    },
+    {
+      "left": "c:\\foo",
+      "right": "C:\\foo",
+      "equal": true,
+      "windows": true
+    },
+    {
+      "left": "C:\\foo\\.\\bar.txt",
+      "right": "C:\\foo\\bar.txt",
+      "equal": true,
+      "windows": true
+    },
+    {
+      "left": "C:\\foo\\.",
+      "right": "C:\\foo",
+      "equal": true,
+      "windows": true
+    },
+    {
+      "left": "\\\\?\\C:\\foo\\.\\bar.txt",
+      "right": "\\\\?\\C:\\foo\\bar.txt",
+      "equal": false,
+      "windows": true
+    }
+  ]
+}

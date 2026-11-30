@@ -1,5 +1,7 @@
 module codex_utils_fuzzy_match
 
+import std_char
+
 // V adaptation: an optional typed result carries Rust's (Vec<usize>, i32) return tuple.
 // V string/array positions use int, and V int has the same 32-bit score range as Rust i32.
 pub struct FuzzyMatch {
@@ -27,7 +29,7 @@ pub fn fuzzy_match(haystack &string, needle &string) ?FuzzyMatch {
 	mut lowered_chars := []rune{}
 	mut lowered_to_orig_char_idx := []int{}
 	for orig_idx, ch in haystack.runes() {
-		lowercase := lowercase_char(ch)
+		lowercase := std_char.to_lowercase(ch)
 		for index in 0 .. lowercase.len {
 			lowered_chars << lowercase.values[index]
 			lowered_to_orig_char_idx << orig_idx

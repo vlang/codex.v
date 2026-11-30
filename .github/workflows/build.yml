@@ -63,6 +63,7 @@ jobs:
             codex_utils_json_to_toml/*_test.v \
             codex_utils_redacted_string/*_test.v \
             codex_utils_string/*_test.v \
+            codex_utils_fuzzy_match/*_test.v \
             codex_utils_output_truncation/*_test.v \
             codex_utils_stream_parser/*_test.v \
             codex_utils_template/*_test.v \
@@ -86,6 +87,9 @@ jobs:
             codex_protocol/mcp/*_test.v \
             codex_protocol/realtime/*_test.v \
             codex_protocol/memory_citation/*_test.v \
+            codex_protocol/request_user_input/*_test.v \
+            codex_protocol/parse_command/*_test.v \
+            codex_protocol/shell_environment/*_test.v \
             codex_protocol/protocol_test.v \
             codex_protocol/models/function_call_output*_test.v \
             codex_protocol/truncation_policy_test.v \
@@ -108,15 +112,22 @@ jobs:
             semver/*_test.v \
             serde_json/*_test.v \
             std_iter/*_test.v \
+            std_env/*_test.v \
+            std_ffi/*_test.v \
+            std_fmt/*_test.v \
+            std_io/*_test.v \
+            std_process/*_test.v \
+            wildmatch/*_test.v \
             shlex/*_test.v \
             std_fs/path_utils_stubs_test.v \
-            std_path/absolute_path_native_test.v \
+            std_path/*_test.v \
             tempfile/*_test.v \
             url/success_page_test.v \
             urlencoding/success_page_test.v \
             uuid/*_test.v \
             zstd/stream/*_test.v
           do
+            case "$entry" in *_windows_test.v) continue ;; esac
             output="$RUNNER_TEMP/ownership-${entry//\//_}"
             v -ownership -d ownership -gc none -skip-running -o "$output" "$entry"
             run_checked "$output"
@@ -124,3 +135,30 @@ jobs:
           done
       - name: Check Windows filesystem adapter types
         run: v -os windows -ownership -d ownership -check std_fs/path_utils_windows_test.v
+
+  native-runtime:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      VJOBS: 2
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: vlang/setup-v@v1.7
+        with:
+          version: da44f8514f2b787d88c9b6b569e21eae933c3b24
+      - name: Run translated native dependencies and shell environment tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = Windows ]; then
+            export VFLAGS="-cc gcc"
+            gcc --version
+          fi
+          for module in std_ffi std_env std_io std_path std_process wildmatch codex_protocol/shell_environment
+          do
+            v test "$module"
+          done

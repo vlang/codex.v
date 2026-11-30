@@ -2,7 +2,8 @@ module std_fmt
 
 import strings
 
-// STUB: std::fmt::Debug for a shared Rust string, specialized from format!("{stdin:?}").
+// Rust 1.95 core/fmt/mod.rs::Debug for str and char/methods.rs::escape_debug_ext
+// at 59807616e1fa2540724bfbac14d7976d7e4a3860, specialized to an owned string result.
 // Rust's escapes differ from JSON: NUL is \0, other controls use \u{lowercase_hex},
 // nonspacing grapheme extensions are escaped, and single quotes remain literal.
 pub fn debug_string(text &string) string {
@@ -29,7 +30,8 @@ pub fn debug_string(text &string) string {
 	return output.str()
 }
 
-// STUB: Rust's Unicode debug-printability/extended-grapheme decision uses a pinned oracle.
+// The packed decision table is exactly the union of the pinned Unicode 17.0
+// printable.rs exclusions, Grapheme_Extend ranges, and ASCII debug escapes.
 fn debug_scalar_needs_escape(point u32) bool {
 	mut left := 0
 	mut right := debug_escaped_ranges.len / 12
@@ -48,7 +50,7 @@ fn debug_scalar_needs_escape(point u32) bool {
 	return false
 }
 
-// STUB: Decode one scalar in the packed standard-library debug oracle.
+// Decode one scalar in the packed standard-library debug decision table.
 fn debug_hex_scalar(offset int) u32 {
 	mut point := u32(0)
 	for index in offset .. offset + 6 {
