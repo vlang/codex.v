@@ -130,7 +130,7 @@ fn test_session_start_error_surfaces_archived_guidance_without_rollout_path() {
 	id_text := '019e72f4-e09a-70f2-b2c2-a153a57b8cc0'
 	id := thread_id.from_string(&id_text) or { panic('thread id: ${err}') }
 	// Rust ThreadId is Copy; the canonical V UUID owner needs an explicit copy here.
-	target_session := resume_picker.SessionTarget{ path: std_path.PathBuf.from('/Users/me/.codex/archived_sessions/rollout.jsonl'), thread_id: codex_protocol.ThreadId{ value: id.value.clone() }, cwd: none, history_mode: none }
+	target_session := resume_picker.SessionTarget{ path: std_path.PathBuf.from('/Users/me/.codex/archived_sessions/rollout.jsonl'), thread_id: id.clone(), cwd: none, history_mode: none }
 	expected := 'session ${id} is archived. Run `codex unarchive ${id}` to unarchive it first.'
 	for action in ['resume', 'fork'] {
 		failure := error('thread/${action} failed during TUI bootstrap: thread/${action} failed: ${expected} (code -32600)')
@@ -153,7 +153,7 @@ fn test_guidance_borrows_heap_errors_and_targets_repeatedly() {
 		assert target.display_label() == path_literal
 	}
 	assert failure.msg() == message_literal
-	assert target.thread_id.value == id_literal
+	assert target.thread_id.str() == id_literal
 	assert target.path?.as_path().to_path_buf() == path_literal
 }
 
@@ -165,7 +165,7 @@ fn test_nonmatching_failures_never_prompt_or_unarchive() {
 	config := focused_config()
 	mut server := codex_tui.AppServerSession.session_start_fixture(&config, codex_tui.SessionStartFixtureOverrides{})
 	id := thread_id.new()
-	target := resume_picker.SessionTarget{ thread_id: codex_protocol.ThreadId{ value: id.value.clone() } }
+	target := resume_picker.SessionTarget{ thread_id: id.clone() }
 	other := thread_id.new()
 	inputs := ['network failure', 'session ${id} is archived.',
 		'session ${other} is archived. Run `codex unarchive ${other}` first.']
@@ -199,7 +199,7 @@ fn test_guidance_preserves_first_session_and_first_code_boundaries() {
 fn test_confirmation_and_unarchive_failures_preserve_error_boundaries() {
 	config := focused_config()
 	id := thread_id.new()
-	target := resume_picker.SessionTarget{ thread_id: codex_protocol.ThreadId{ value: id.value.clone() } }
+	target := resume_picker.SessionTarget{ thread_id: id.clone() }
 	mut server := codex_tui.AppServerSession.session_start_fixture(&config, codex_tui.SessionStartFixtureOverrides{ unarchive_failure: 'denied' })
 	guidance := 'session ${id} is archived. Run `codex unarchive ${id}` first.'
 	mut confirmation_failure := ''
@@ -269,14 +269,14 @@ fn test_action_payloads_and_config_borrows_survive_repeated_starts() {
 			assert call.kind == action_call_kind(action)
 			assert call.model_settings == action.resume_settings
 			assert call.permission_mode == action.fork_permission_mode
-			assert call.thread_id.value == id_literal
+			assert call.thread_id.str() == id_literal
 			assert call.config_home == home_literal && call.local_home == home_literal
 			assert call.config_cwd == cwd_literal
 		}
 	}
 	assert config.model_provider_id == provider_literal
 	assert config.codex_home == home_literal && config.cwd == cwd_literal
-	assert target.thread_id.value == id_literal
+	assert target.thread_id.str() == id_literal
 	assert id == id_literal
 }
 

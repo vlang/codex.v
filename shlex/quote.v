@@ -30,8 +30,8 @@ module shlex
 // Direct translation of the quoting declarations in shlex 1.3.0, src/lib.rs and
 // src/bytes.rs, commit 4a0724b0b62ef715467875b040a890ce75a8a829. V strings retain
 // arbitrary bytes, so the Rust string wrapper and byte quoter share one V type.
-// The tokenizer is outside this translation. The borrowed byte-view struct
-// below represents &[u8] slices without allocating or consuming input strings.
+// The matching tokenizer is translated in lexer.v. The borrowed byte-view
+// struct below represents &[u8] slices without allocating or consuming strings.
 
 // Errors from Quoter.quote, Quoter.join, etc. (including the Rust byte APIs).
 //

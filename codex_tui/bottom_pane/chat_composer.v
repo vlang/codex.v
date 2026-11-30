@@ -1340,12 +1340,26 @@ fn (composer &ChatComposer) current_text_elements() []user_input.TextElement {
 }
 
 fn ChatComposer.shift_text_element(element user_input.TextElement, shift_amount int) ?user_input.TextElement {
-	start := element.byte_range.start + shift_amount
-	end := element.byte_range.end + shift_amount
-	if start < 0 || start >= end {
+	// usize::checked_add_signed preserves the full unsigned byte-offset range.
+	mut start := element.byte_range.start
+	mut end := element.byte_range.end
+	if shift_amount < 0 {
+		amount := uint(-(shift_amount + 1)) + 1
+		if start < amount || end < amount { return none }
+		start -= amount
+		end -= amount
+	} else {
+		amount := uint(shift_amount)
+		if start > ~uint(0) - amount || end > ~uint(0) - amount { return none }
+		start += amount
+		end += amount
+	}
+	if start >= end {
 		return none
 	}
-	return user_input.TextElement.new(user_input.ByteRange{ start: start, end: end }, element.not_hidden_placeholder_for_conversion_only())
+	return element.map_range(fn [start, end] (_ user_input.ByteRange) user_input.ByteRange {
+		return user_input.ByteRange{ start: uint(start), end: uint(end) }
+	})
 }
 
 pub fn (composer &ChatComposer) snapshot_draft() ComposerDraft {
@@ -1459,10 +1473,9 @@ fn (mut composer ChatComposer) apply_history_entry(entry HistoryEntry) {
 		for image in composer.attachments.local_images {
 			for element in composer.draft.textarea.text_elements() {
 				visible_text := composer.draft.textarea.text()
-				placeholder := element.placeholder_text(&visible_text) or { continue }
-				if placeholder == image.placeholder {
+				if element.placeholder(&visible_text).equals(&image.placeholder) {
 					empty := ''
-					composer.draft.textarea.replace_range(element.byte_range.start, element.byte_range.end, &empty)
+					composer.draft.textarea.replace_range(int(element.byte_range.start), int(element.byte_range.end), &empty)
 					break
 				}
 			}
@@ -2028,20 +2041,36 @@ fn ChatComposer.trim_text_elements(original &string, trimmed &string,
 	if trimmed.len == 0 || elements.len == 0 {
 		return []
 	}
-	trimmed_start := original.len - trim_left_unicode_whitespace(original).len
-	trimmed_end := trimmed_start + trimmed.len
+	trimmed_start := uint(original.len - trim_left_unicode_whitespace(original).len)
+	trimmed_end := trimmed_start + uint(trimmed.len)
 	mut result := []user_input.TextElement{}
 	for element in elements {
 		if element.byte_range.end <= trimmed_start || element.byte_range.start >= trimmed_end {
 			continue
 		}
-		start := max_int(element.byte_range.start - trimmed_start, 0)
-		end := min_int(element.byte_range.end - trimmed_start, trimmed.len)
+		start := if element.byte_range.start > trimmed_start {
+			element.byte_range.start - trimmed_start
+		} else {
+			uint(0)
+		}
+		remaining_end := element.byte_range.end - trimmed_start
+		end := if remaining_end < uint(trimmed.len) { remaining_end } else { uint(trimmed.len) }
 		if start < end {
-			result << user_input.TextElement.new(user_input.ByteRange{ start: start, end: end }, (*trimmed)[start..end].clone())
+			mut remapped := user_input.TextElement.new(user_input.ByteRange{ start: uint(start), end: uint(end) }, none)
+			// trimmed.get(new_start..new_end).map(str::to_string).
+			placeholder := remapped.placeholder(trimmed).to_owned()
+			remapped.set_placeholder(placeholder)
+			result << remapped
 		}
 	}
 	return result
+}
+
+// Retain the owner for the source's local Option<String>::as_deref borrow.
+// V cannot reliably construct &?string; a reference to this owner borrows its
+// option without moving it before the later Option::or_else consumption.
+struct ExpandedPastePlaceholder {
+	value ?string
 }
 
 // Expand large-paste placeholders using element ranges and rebuild other element spans.
@@ -2061,29 +2090,44 @@ pub fn ChatComposer.expand_pending_pastes(text &string, mut elements []user_inpu
 	mut rebuilt_elements := []user_input.TextElement{}
 	mut cursor := 0
 	for element in elements {
-		start := clamp_int(element.byte_range.start, 0, text.len)
-		end := clamp_int(element.byte_range.end, start, text.len)
+		start := if element.byte_range.start < uint(text.len) {
+			int(element.byte_range.start)
+		} else {
+			text.len
+		}
+		end := if element.byte_range.end < uint(text.len) {
+			int(element.byte_range.end)
+		} else {
+			text.len
+		}
+		if start > end { continue }
 		if start > cursor {
 			rebuilt += (*text)[cursor..start]
 		}
-		placeholder := element.placeholder_text(text) or { (*text)[start..end].clone() }
-		if mut replacements := queues[placeholder] {
-			if replacements.len > 0 {
-				// Stage 3: inline actual paste payloads and drop their placeholder elements.
-				rebuilt += replacements[0]
-				replacements.delete(0)
-				queues[placeholder] = replacements
-				cursor = end
-				continue
+		placeholder := ExpandedPastePlaceholder{ value: element.placeholder(text).to_owned() }
+		// Rust's temporary as_deref borrow ends before or_else moves the option.
+		{
+			borrowed_placeholder := &placeholder
+			if value := borrowed_placeholder.value {
+				if mut replacements := queues[value] {
+					if replacements.len > 0 {
+						// Stage 3: inline actual paste payloads and drop their placeholder elements.
+						rebuilt += replacements[0]
+						replacements.delete(0)
+						queues[value] = replacements
+						cursor = end
+						continue
+					}
+				}
 			}
 		}
 		// Stage 4: keep non-paste elements, updating their byte ranges for the new text.
 		new_start := rebuilt.len
 		rebuilt += (*text)[start..end]
 		rebuilt_elements << user_input.TextElement.new(user_input.ByteRange{
-			start: new_start
-			end:   rebuilt.len
-		}, placeholder)
+			start: uint(new_start)
+			end:   uint(rebuilt.len)
+		}, placeholder.value or { (*text)[start..end] })
 		cursor = end
 	}
 	// Stage 5: append any trailing text that followed the last element.
@@ -2147,7 +2191,7 @@ fn (composer &ChatComposer) current_editable_prefixed_token_range(prefix rune,
 	allow_empty bool) ?(int, int, string) {
 	start, end, token := current_prefixed_token_range(&composer.draft.textarea, prefix, allow_empty) or { return none }
 	for element in composer.draft.textarea.text_elements() {
-		if ranges_overlap(start, max_int(end, start + 1), element.byte_range.start, element.byte_range.end) {
+		if ranges_overlap(start, max_int(end, start + 1), int(element.byte_range.start), int(element.byte_range.end)) {
 			return none
 		}
 	}
@@ -2206,7 +2250,7 @@ fn (composer &ChatComposer) current_mention_target() ?MentionCompletionTarget {
 	}
 	start, end, query := current_prefixed_token_range_with_dollar_predicate(&composer.draft.textarea, `$`, true, dollar_predicate) or { return none }
 	for element in composer.draft.textarea.text_elements() {
-		if ranges_overlap(start, max_int(end, start + 1), element.byte_range.start, element.byte_range.end) {
+		if ranges_overlap(start, max_int(end, start + 1), int(element.byte_range.start), int(element.byte_range.end)) {
 			return none
 		}
 	}

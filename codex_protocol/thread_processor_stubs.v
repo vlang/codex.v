@@ -9,16 +9,6 @@ pub fn clone_client_mcp_extensions(value &ClientMcpExtensions) ClientMcpExtensio
 	return ClientMcpExtensions{}
 }
 
-// STUB: ThreadId::from_string is owned by thread_id.rs. V uses a free constructor until associated
-// functions on imported types can be replaced together with the complete identifier translation.
-pub fn thread_id_from_string(value &string) !ThreadId {
-	trimmed := value.trim_space()
-	if trimmed.len == 0 {
-		return error('thread id must not be empty')
-	}
-	return ThreadId{ value: trimmed.clone() }
-}
-
 // STUB: SanitizedGitUrl::try_from is owned by sanitized_git_url.rs.
 pub fn sanitized_git_url_from_string(value string) !SanitizedGitUrl {
 	if !value.contains('://') && !value.starts_with('git@') {
@@ -37,7 +27,7 @@ pub fn clone_session_source(source &SessionSource) SessionSource {
 			SubAgentSource{
 				source_kind:      subagent.source_kind
 				parent_thread_id: if id := subagent.parent_thread_id {
-					ThreadId{ value: id.value.clone() }
+					id
 				} else {
 					none
 				}

@@ -18,8 +18,8 @@ fn test_task_mention_history_round_trips_multiword_and_escaped_titles() {
 	mentions := [mention]
 	elements := [
 		user_input.TextElement.new(user_input.ByteRange{
-			start: 'Inspect x'.len
-			end:   'Inspect x@'.len + title.len
+			start: uint('Inspect x'.len)
+			end:   uint('Inspect x@'.len + title.len)
 		}, none),
 	]
 	encoded := mention_codec.encode_history_mentions_at_elements(&text, &mentions, &elements)
@@ -39,7 +39,7 @@ fn test_task_mention_history_round_trips_multiword_and_escaped_titles() {
 	malformed := '[@é](thread://task-123)'
 	for end in [3, malformed.len + 1] {
 		decoded_text, decoded_elements := decode_task_links(&malformed, [
-			user_input.TextElement.new(user_input.ByteRange{ start: 0, end: end }, none),
+			user_input.TextElement.new(user_input.ByteRange{ start: 0, end: uint(end) }, none),
 		])
 		assert decoded_text == malformed
 		assert decoded_elements.len == 0
@@ -47,10 +47,10 @@ fn test_task_mention_history_round_trips_multiword_and_escaped_titles() {
 	literal := '[@actual](thread://task-456)'
 	pair := '${literal} ${literal}'
 	pair_text, _ := decode_task_links(&pair, [
-		user_input.TextElement.new(user_input.ByteRange{ start: 0, end: literal.len }, none),
+		user_input.TextElement.new(user_input.ByteRange{ start: 0, end: uint(literal.len) }, none),
 		user_input.TextElement.new(user_input.ByteRange{
-			start: literal.len + 1
-			end:   literal.len * 2 + 1
+			start: uint(literal.len + 1)
+			end:   uint(literal.len * 2 + 1)
 		}, '@actual'),
 	])
 	assert pair_text == '${literal} @actual'

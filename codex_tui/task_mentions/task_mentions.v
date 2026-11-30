@@ -371,19 +371,19 @@ pub fn decode_task_links(text &string, elements []user_input.TextElement) (strin
 	mut offset := 0
 	for element in elements {
 		range := element.byte_range
-		prefix := str_get(text, offset, range.start) or { continue }
-		value := str_get(text, range.start, range.end) or { continue }
+		if range.start > uint(text.len) || range.end > uint(text.len) { continue }
+		prefix := str_get(text, offset, int(range.start)) or { continue }
+		value := str_get(text, int(range.start), int(range.end)) or { continue }
 		decoded += prefix
 		start := decoded.len
 		mut restored := false
-		if link := parse_task_link(text, range.start) {
-			if link.end == range.end {
-				if placeholder := element.placeholder(text) {
-					if placeholder.starts_with('@') && placeholder['@'.len..] == link.title {
-						decoded += '@'
-						decoded += link.title
-						restored = true
-					}
+		if link := parse_task_link(text, int(range.start)) {
+			if uint(link.end) == range.end {
+				prefix_marker := '@'
+				if element.placeholder(text).strip_prefix(&prefix_marker).equals(&link.title) {
+					decoded += '@'
+					decoded += link.title
+					restored = true
 				}
 			}
 		}
@@ -393,11 +393,11 @@ pub fn decode_task_links(text &string, elements []user_input.TextElement) (strin
 		end := decoded.len
 		decoded_elements << element.map_range(fn [start, end] (_ user_input.ByteRange) user_input.ByteRange {
 			return user_input.ByteRange{
-				start: start
-				end:   end
+				start: uint(start)
+				end:   uint(end)
 			}
 		})
-		offset = range.end
+		offset = int(range.end)
 	}
 	decoded += (*text)[offset..]
 	return decoded, decoded_elements

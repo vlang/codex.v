@@ -77,10 +77,10 @@ pub fn (manager &ThreadStateManager) begin_rollback(thread_id &codex_protocol.Th
 	}
 	unsafe {
 		mut registry := manager.registry
-		if thread_id.value in registry.pending_rollbacks {
+		if thread_id.str() in registry.pending_rollbacks {
 			return false
 		}
-		registry.pending_rollbacks[thread_id.value] = request_id
+		registry.pending_rollbacks[thread_id.str()] = request_id
 	}
 	return true
 }
@@ -92,7 +92,7 @@ pub fn (manager &ThreadStateManager) clear_rollback(thread_id &codex_protocol.Th
 	}
 	unsafe {
 		mut registry := manager.registry
-		registry.pending_rollbacks.delete(thread_id.value)
+		registry.pending_rollbacks.delete(thread_id.str())
 	}
 }
 
@@ -114,7 +114,7 @@ pub:
 pub fn (manager &ThreadStateManager) thread_state(thread_id &codex_protocol.ThreadId) ThreadState {
 	return ThreadState{
 		registry:  manager.registry
-		thread_id: codex_protocol.ThreadId{ value: thread_id.value.clone() }
+		thread_id: thread_id.clone()
 	}
 }
 
@@ -125,7 +125,7 @@ pub fn (state &ThreadState) listener_command_tx() ?ThreadListenerCommandSender {
 	}
 	unsafe {
 		return ThreadListenerCommandSender{
-			available: state.registry.listener_running[state.thread_id.value]
+			available: state.registry.listener_running[state.thread_id.str()]
 		}
 	}
 }
@@ -152,7 +152,8 @@ pub fn (manager &ThreadStateManager) remove_connection(connection_id outgoing_me
 		registry.connections.delete(connection_id.value)
 		for thread_id, connection_ids in registry.subscriptions {
 			if connection_id.value in connection_ids {
-				affected << codex_protocol.ThreadId{ value: thread_id.clone() }
+				// Registry keys originate from validated ThreadId display values.
+				affected << codex_protocol.ThreadId.from_string(&thread_id) or { panic(err) }
 				registry.subscriptions[thread_id] = connection_ids.filter(it != connection_id.value)
 			}
 		}
@@ -167,9 +168,9 @@ pub fn (manager &ThreadStateManager) unsubscribe_connection_from_thread(thread_i
 	}
 	unsafe {
 		mut registry := manager.registry
-		ids := registry.subscriptions[thread_id.value]
+		ids := registry.subscriptions[thread_id.str()]
 		was_subscribed := connection_id.value in ids
-		registry.subscriptions[thread_id.value] = ids.filter(it != connection_id.value)
+		registry.subscriptions[thread_id.str()] = ids.filter(it != connection_id.value)
 		return was_subscribed
 	}
 }
@@ -184,10 +185,10 @@ pub fn (manager &ThreadStateManager) try_add_connection_to_thread(thread_id code
 		if connection_id.value !in registry.connections {
 			return false
 		}
-		mut ids := registry.subscriptions[thread_id.value]
+		mut ids := registry.subscriptions[thread_id.str()]
 		if connection_id.value !in ids {
 			ids << connection_id.value
-			registry.subscriptions[thread_id.value] = ids
+			registry.subscriptions[thread_id.str()] = ids
 		}
 	}
 	return true
@@ -201,7 +202,7 @@ pub fn (manager &ThreadStateManager) subscribed_connection_ids(thread_id &codex_
 	}
 	unsafe {
 		registry := manager.registry
-		for id in registry.subscriptions[thread_id.value] {
+		for id in registry.subscriptions[thread_id.str()] {
 			result << outgoing_message.ConnectionId{ value: id }
 		}
 	}
@@ -215,10 +216,10 @@ pub fn (manager &ThreadStateManager) remove_thread_state(thread_id &codex_protoc
 	}
 	unsafe {
 		mut registry := manager.registry
-		registry.subscriptions.delete(thread_id.value)
-		registry.raw_event_threads.delete(thread_id.value)
-		registry.listener_running.delete(thread_id.value)
-		registry.active_turn_ids.delete(thread_id.value)
+		registry.subscriptions.delete(thread_id.str())
+		registry.raw_event_threads.delete(thread_id.str())
+		registry.listener_running.delete(thread_id.str())
+		registry.active_turn_ids.delete(thread_id.str())
 	}
 }
 
@@ -253,7 +254,7 @@ pub fn (manager &ThreadStateManager) raw_events_enabled(thread_id &codex_protoco
 		return false
 	}
 	unsafe {
-		return manager.registry.raw_event_threads[thread_id.value]
+		return manager.registry.raw_event_threads[thread_id.str()]
 	}
 }
 
@@ -264,8 +265,8 @@ pub fn (manager &ThreadStateManager) active_turn_snapshot(thread_id &codex_proto
 	}
 	unsafe {
 		registry := manager.registry
-		if thread_id.value in registry.active_turns {
-			return registry.active_turns[thread_id.value]
+		if thread_id.str() in registry.active_turns {
+			return registry.active_turns[thread_id.str()]
 		}
 	}
 	return none
@@ -278,7 +279,7 @@ pub fn (manager &ThreadStateManager) listener_command_sender(thread_id &codex_pr
 	}
 	unsafe {
 		return ThreadListenerCommandSender{
-			available: manager.registry.listener_running[thread_id.value]
+			available: manager.registry.listener_running[thread_id.str()]
 		}
 	}
 }

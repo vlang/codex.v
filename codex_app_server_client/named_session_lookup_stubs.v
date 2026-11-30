@@ -103,8 +103,8 @@ fn clone_named_session_request(request &codex_app_server_protocol.ClientRequest)
 // STUB: owned thread projection of the canonical state model for server listing.
 fn named_session_listed_thread(metadata &model.ThreadMetadata) codex_app_server_protocol.Thread {
 	return codex_app_server_protocol.Thread{
-		id:             metadata.id.value.clone()
-		session_id:     metadata.id.value.clone()
+		id:             metadata.id.str()
+		session_id:     metadata.id.str()
 		name:           metadata.title.clone()
 		preview:        if metadata.preview.has_value {
 			metadata.preview.value.clone()
@@ -284,7 +284,7 @@ fn (handle &AppServerRequestHandle) request_named_thread_read(request codex_app_
 	}
 	for index in 0 .. fixture.metadata.len {
 		metadata := &fixture.metadata[index]
-		if metadata.id.value != id {
+		if metadata.id.str() != id {
 			continue
 		}
 		contents := os.read_file(metadata.rollout_path) or { return TypedRequestError{ kind: .server, method: 'thread/read', server_source: codex_app_server_protocol.JSONRPCErrorError{ code: -32603, message: 'failed to read thread: thread-store internal error: failed to read session metadata ${metadata.rollout_path}: ${err.msg()}' } } }

@@ -64,8 +64,10 @@ fn session_state_fixture() ThreadSessionState {
 	roots := [root]
 	uri := codex_utils_path_uri.PathUri{ path: owned_session_text('file:///workspace/AGENTS.md') }
 	paths := [uri]
-	id := codex_protocol.ThreadId{ value: owned_session_text('0195a572-44fe-7000-8000-000000000001') }
-	parent := codex_protocol.ThreadId{ value: owned_session_text('0195a572-44fe-7000-8000-000000000002') }
+	id_text := owned_session_text('0195a572-44fe-7000-8000-000000000001')
+	id := codex_protocol.ThreadId.from_string(&id_text) or { panic(err) }
+	parent_text := owned_session_text('0195a572-44fe-7000-8000-000000000002')
+	parent := codex_protocol.ThreadId.from_string(&parent_text) or { panic(err) }
 	policy := codex_app_server_protocol.ApprovalPolicy{
 		kind:     .granular
 		granular: codex_protocol.GranularApprovalConfig{
@@ -182,7 +184,8 @@ fn test_clone_repeatedly_borrows_heap_state_and_allocates_independent_storage() 
 	assert second.equals(&state)
 	assert state.equals(&first)
 	assert state.equals(&second)
-	assert first.thread_id.value.str != state.thread_id.value.str
+	// Source ThreadId is an inline Copy UUID, so cloning the session copies its value.
+	assert first.thread_id == state.thread_id
 	assert first.model.str != state.model.str
 	assert first.model_provider_id.str != state.model_provider_id.str
 	assert first.cwd.path.str != state.cwd.path.str
@@ -196,7 +199,7 @@ fn test_clone_repeatedly_borrows_heap_state_and_allocates_independent_storage() 
 		owner_ref := &state
 		first_parent := first_ref.forked_from_id or { panic('missing cloned parent') }
 		owner_parent := owner_ref.forked_from_id or { panic('missing owner parent') }
-		assert first_parent.value.str != owner_parent.value.str
+		assert first_parent == owner_parent
 		first_title := first_ref.fork_parent_title or { panic('missing cloned parent title') }
 		owner_title := owner_ref.fork_parent_title or { panic('missing owner parent title') }
 		assert first_title.str != owner_title.str

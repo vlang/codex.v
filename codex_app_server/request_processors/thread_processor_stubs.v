@@ -185,7 +185,8 @@ pub fn restored_token_usage_turn_id(history &[]codex_thread_store.RolloutItem, t
 // app-server/request_processors/token_usage_replay.rs.
 pub fn send_thread_token_usage_update_to_connection(outgoing &OutgoingMessageSender, connection_id ConnectionId, thread_id codex_protocol.ThreadId, conversation &CodexThread, token_usage_turn_id string) {
 	_ = conversation
-	outgoing.send_restored_usage(connection_id, &thread_id.value, &token_usage_turn_id)
+	thread_id_text := thread_id.str()
+	outgoing.send_restored_usage(connection_id, &thread_id_text, &token_usage_turn_id)
 }
 
 // STUB: CodexErrKind is owned by codex-core/error.

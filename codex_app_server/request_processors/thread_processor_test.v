@@ -291,8 +291,9 @@ fn test_validate_dynamic_tools_rejects_reserved_responses_namespace() {
 }
 
 fn test_summary_from_stored_thread_preserves_millisecond_precision() {
+	id_text := '00000000-0000-0000-0000-000000000123'
 	stored_thread := store.StoredThread{
-		thread_id:          codex_protocol.ThreadId{ value: '00000000-0000-0000-0000-000000000123' }
+		thread_id:          codex_protocol.ThreadId.from_string(&id_text) or { panic(err) }
 		rollout_path:       os.join_path(os.temp_dir(), 'thread.jsonl')
 		preview:            'preview'
 		model_provider:     'openai'
@@ -329,8 +330,9 @@ fn test_collect_resume_override_mismatches_includes_service_tier() {
 }
 
 fn test_summary_from_thread_metadata_formats_protocol_timestamps_as_seconds() {
+	id_text := '3f941c35-29b3-493b-b0a4-e25800d9aeb0'
 	metadata := ThreadMetadata{
-		id:               codex_protocol.ThreadId{ value: '3f941c35-29b3-493b-b0a4-e25800d9aeb0' }
+		id:               codex_protocol.ThreadId.from_string(&id_text) or { panic(err) }
 		rollout_path:     os.join_path(os.temp_dir(), 'rollout.jsonl')
 		/* model */
 		model:            none
@@ -350,8 +352,9 @@ fn test_summary_from_thread_metadata_formats_protocol_timestamps_as_seconds() {
 // Qualify optional alias-enum arguments at call sites: this V compiler can resolve
 // shorthand .high to the unrelated GuardianRiskLevel enum through ?ReasoningEffortConfig.
 fn fixture_thread_metadata(model ?string, reasoning_effort ?codex_protocol.ReasoningEffortConfig) ThreadMetadata {
+	id_text := '3f941c35-29b3-493b-b0a4-e25800d9aeb0'
 	return ThreadMetadata{
-		id:               codex_protocol.ThreadId{ value: '3f941c35-29b3-493b-b0a4-e25800d9aeb0' }
+		id:               codex_protocol.ThreadId.from_string(&id_text) or { panic(err) }
 		rollout_path:     os.join_path(os.temp_dir(), 'rollout.jsonl')
 		model:            model
 		model_provider:   'mock_provider'
@@ -1055,8 +1058,9 @@ fn test_first_attestation_capable_connection_for_thread_only_uses_thread_subscri
 }
 
 fn test_summary_from_state_db_metadata_preserves_agent_nickname() {
+	id_text := 'bfd12a78-5900-467b-9bc5-d3d35df08191'
 	source := '{"sub_agent":{"thread_spawn":{"parent_thread_id":"ad7f0408-99b8-4f6e-a46f-bd0eec433370","depth":1,"agent_path":null,"agent_nickname":null,"agent_role":null}}}'
-	summary := summary_from_state_db_metadata(codex_protocol.ThreadId{ value: 'thread-id' }, os.join_path(os.temp_dir(), 'rollout.jsonl'), 'hi',
+	summary := summary_from_state_db_metadata(codex_protocol.ThreadId.from_string(&id_text) or { panic(err) }, os.join_path(os.temp_dir(), 'rollout.jsonl'), 'hi',
 		/* preview */
 		none, '2025-09-05T16:53:11Z', '2025-09-05T16:53:12Z', 'test-provider', '/', '0.0.0', source, codex_protocol.ThreadSource{ source_kind: .subagent }, 'atlas', 'explorer',
 		/* git_sha */

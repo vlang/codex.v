@@ -187,7 +187,8 @@ Two standard/dependency operations require direct upstream translations:
   `src/lib.rs` and `src/bytes.rs`. The translation includes the configurable
   quoter, error type, strategy selection, quote/join entry points, original
   quoting tests, fixture, warnings, and licenses. It replaces the older narrow
-  quoter adapter. The existing lexer adapter is unchanged.
+  quoter adapter. The lexer was unchanged in that batch and is completed in the UUID/protocol
+  continuation below.
 - Exact fixed decimal formatting comes from Rust 1.95.0, commit
   `59807616e1fa2540724bfbac14d7976d7e4a3860`. V's usual fixed formatter rounds
   halfway values differently, so elapsed-time formatting uses Rust's Dragon
@@ -198,8 +199,9 @@ Two standard/dependency operations require direct upstream translations:
   shortest/exponential formatting are not part of this dependency translation.
 
 V mappings keep borrowed names, environment maps, and token payloads tied to
-their owners. A borrowed thread-ID view preserves Rust's Copy behavior while
-the existing V dependency still stores IDs as strings. V's map key collection
+their owners. At that stage, a borrowed thread-ID view preserved Rust's Copy behavior over
+the former string representation; the UUID continuation below replaces it with
+the inline Copy owner. V's map key collection
 temporarily owns keys where Rust collects borrowed key/value pairs; sorting
 and displayed output remain the same. ToolName's derived Hash and Debug operations
 retain their source dispatch through caller-supplied generic hashers/formatters;
@@ -304,6 +306,153 @@ This batch adds no dependency stubs or root command-line behavior. New modules
 are included in the root build. Original source tests and focused checks of
 the V ownership, codec, iterator, and numeric mappings are registered in CI.
 
+## UUID-backed identifiers, account/input payloads, plans, and shell lexing
+
+PR #4 was squash-merged as `38d5b1a` after its GitHub workflow passed every
+step, including the 77-entry ownership suite with GC disabled. That final check
+also exposed and fixed an older duplicate cleanup of a trimmed path component
+in absolute-path conversion. The source home-expansion decisions and all existing
+test assertions were retained; keeping the native join at function scope avoids
+the V compiler's duplicate branch-return cleanup.
+
+This continuation translates the following complete runtime source owners from
+the same pinned Codex snapshot. These seven files total 782 Rust lines and contain
+12 original tests, all retained with their original assertions.
+
+| Rust source, relative to `codex-rs/` | V owner | Original tests retained |
+| --- | --- | ---: |
+| `protocol/src/thread_id.rs` | `codex_protocol.thread_id` | 1 |
+| `protocol/src/session_id.rs` | `codex_protocol.session_id` | 2 |
+| `protocol/src/{response_item_id.rs,response_item_id_tests.rs}` | `codex_protocol.response_item_id` | 5 |
+| `protocol/src/account.rs` | `codex_protocol.account` | 4 |
+| `protocol/src/user_input.rs` | `codex_protocol.user_input` | 0 |
+| `protocol/src/plan_tool.rs` | `codex_protocol.plan_tool` | 0 |
+
+### Identifier representation and generation
+
+Thread and session identifiers now contain an inline 16-byte UUID, preserving
+Rust's Copy semantics, canonical formatting, validation, equality, and raw-byte
+Hash delegation. Thread/session conversions copy the UUID directly. Newly
+created identifiers use the source UUIDv7 implementation. Response-item IDs
+retain their owned string, explicit prefix and Display suffix constructors,
+permissive server/legacy-string conversion, transparent JSON representation,
+ordering, and caller-delegated Hash/Debug operations.
+
+The required UUID dependency comes from `uuid` 1.20.0, the version in the pinned
+Cargo.lock, at commit `c3346ddf2a78ecadefbadaa83d22e263342745ca`.
+The translated surface includes core UUID bytes/conversions and version/variant
+inspection, parsing and typed diagnostics, formatting, builders, timestamps,
+UUIDv4, UUIDv7, and the shared UUIDv7 counter context. The original 42-bit counter,
+41-bit random reseeding, submillisecond precision, clock-rollback handling, and
+counter-overflow transition remain in V. The native adapter supplies only shared
+storage and a mutex; V's cryptographic OS-random primitive supplies entropy.
+Other UUID generation versions and optional integration crates are outside this
+selected dependency surface. UUID's MIT/Apache licenses and copyright file are
+included beside the translation.
+
+Rust `u128` maps to V's inline `math.unsigned.Uint128`. Aliases explicitly forward
+Display, because V otherwise prints an alias wrapper. Generic suffix formatting
+recursively borrows and dereferences pointers before dispatching Display, rather
+than formatting a pointer address. Concrete JSON decoders validate the UTF-8
+invariant of Rust String before parsing UUID text. Their nested encoding hooks
+retain string wire values.
+
+The original UUID HashSet test uses a test-local adapter because V cannot use
+UUID structs as native map keys. The adapter records the actual translated Hash
+operation's 16 bytes and uses those bytes as the native map key; the original
+insert/contains assertions are preserved. This does not add a production set or
+replace UUID hashing with a new algorithm.
+
+Existing app-server, state, rollout, and TUI callers now use Copy IDs, checked
+parsing, or Display at their existing string boundaries. The CLI resume helper
+uses `?ThreadId` directly and no longer needs the former string-owner wrapper.
+`ThreadManager::reserve_thread_id` delegates to its source-shaped injected
+UUID generator instead of fabricating `reserved-N` values; the manager's other
+runtime boundaries remain unfinished. The selected
+`InterAgentCommunication::to_model_input_item` conversion preserves the source's
+clone boundaries for its currently represented fields when constructing owned
+model input. The existing metadata owner still lacks several upstream fields
+and remains explicitly incomplete.
+
+### Protocol payloads and source-derived runtime operations
+
+Account data retains all 17 plan variants, the Free default, explicit wire
+aliases and unknown-plan fallback, all three provider-account variants,
+classification helpers, authentication-plan conversions, and explicit
+Clone/Eq/Debug/Serde behavior. Its four original tests retain all 40 assertions.
+
+User input retains seven payload variants, text-element byte ranges, optional
+placeholder lookup, range mapping, and the source's string/path ownership. The
+codec preserves the `type` tag, variant/field names, defaults, duplicates, required
+fields, and map/sequence behavior. V's json2 adds an unwanted `_type` tag to a
+naked sum type, so a concrete wrapper contains the typed payload and delegates to
+the translated codec. The wrapper consumes the payload without copying its
+owned fields. Borrowed placeholder views retain the original owner, and TUI
+callers retain Rust's checked unsigned range shifts and `as_deref` borrowing.
+
+Plan-tool data retains all three statuses, item fields, optional explanation,
+required plan, source field order, and `deny_unknown_fields`. Missing explanation
+and explicit null both decode as absent, while serialization emits null because
+the source does not skip that field. Map/sequence visitors, duplicate/required
+field errors, Clone, and caller-delegated Debug follow the source derives.
+
+These source files' JsonSchema and TypeScript declaration metadata is documented
+beside their declarations. This runtime translation does not implement the
+repository's missing general schema or TypeScript generators.
+
+### Shell lexer
+
+The remaining lexer is translated from `shlex` 1.3.0 at commit
+`4a0724b0b62ef715467875b040a890ce75a8a829`, completing the lexer alongside the
+already translated quoting surface. The translation retains whitespace and
+comment skipping, single/double quotes, escapes, line continuations, line numbers,
+error flags, empty words, and partial-token/error behavior. All 20 string fixture
+vectors, 21 byte fixture vectors, both line-number tests, and the invalid-UTF-8
+byte test are retained. Focused tests also verify borrowing and mutable wrapper
+field forwarding. V's byte-to-string result allocation is documented where Rust
+reuses its word buffer.
+
+### Remaining boundaries
+
+No new stubs are added. `AGENTS.md` now explicitly requires translating dependency
+behavior before removing a stub marker, and prohibits introducing replacement
+placeholders. Existing stub labels are removed only where their missing runtime
+behavior is implemented and tested. The source audit counts 2,797 existing
+`STUB` markers across 353 V files, down
+from 2,830 markers across 362 files in merged commit `38d5b1a`. All 33 removed
+markers have corresponding implementation changes, and no V file gains a marker.
+These counts describe labels, not completed runtime behavior. Many older runtime
+owners remain unfinished; the repository is not yet stub-free.
+
+The private `SessionConfiguredEvent` wire adapter now parses its identifier
+strings before permission fallback, matching the source UUID validation and
+legacy session-to-thread fallback. Its generic parent decoder still depends on
+untranslated approval-policy, path, and permission codecs; the complete upstream
+legacy event fixture is not yet an end-to-end supported decoder. Existing
+SessionMetaLine flattening and other generic parent decoding also remain separate
+work. The concrete identifier, account, user-input, and plan codecs do not make
+those parent codecs complete. Shared raw JSON parsing retains the diagnostic
+limitations described below.
+
+### Validation of this continuation
+
+Plain `v .` builds, an immediate rebuild, help/version execution, the default-GC
+root ownership build, and repository formatting pass with the unmodified pinned
+compiler. All 225 Linux test entries passed across the full run and focused
+reruns of the corrected migration failures; the one Windows-only entry is
+skipped on Linux. The exact 101-entry foundation loop passes with
+`-ownership -d ownership -gc none`, including all new owners and the migrated
+prompt and model-input caller checks. Runtime diagnostic scans are clean.
+Windows filesystem and UUID ownership type checks also pass.
+
+The extra whole-program no-GC ownership attempt was terminated externally
+without a compiler error. Its isolated retry used about 1.80 GiB peak RSS before
+SIGKILL, so that complete-root configuration is not established as passing in
+this environment. The successful plain root/default-GC ownership builds and
+101 individually compiled no-GC entries are separate verified gates. See
+[TRANSLATION_VALIDATION.md](TRANSLATION_VALIDATION.md) for the exact distinction,
+source-test inventory, and retained failure/retry history.
+
 ## V adaptations and dependency boundaries
 
 - Rust borrowed string/path slices return owned V values where V cannot express
@@ -326,9 +475,10 @@ the V ownership, codec, iterator, and numeric mappings are registered in CI.
   every non-Unicode Windows `OsString` value. Windows/macOS V type checks do not
   compile the native C headers or execute platform syscalls; those platforms
   still require native build and runtime validation.
-- Dependency adapters retain `// STUB:` comments naming their owners and
-  remaining surface. A stub count is not a progress percentage: replacing a
-  target module can introduce several smaller, typed dependency adapters.
+- Existing dependency placeholders retain `// STUB:` comments naming their
+  owners and remaining surface. New translations must implement required
+  dependencies without introducing additional placeholders. Counts of markers
+  are an audit aid, not a percentage of completed runtime behavior.
 - The HTTP header adapter retains its existing single-value-per-name
   representation. Production tracing subscriber routing, additional derived
   serializers, and live HTTP/WebSocket transport remain outside the completed

@@ -200,7 +200,7 @@ fn job_sql_row(job &MemoryJobRow) sqlx.Row {
 // STUB: thread_sql_row projects an in-memory threads record as a SqliteRow.
 fn thread_sql_row(state_thread &ThreadStateRow) sqlx.Row {
 	mut strings := {
-		'id':                 state_thread.metadata.id.value.clone()
+		'id':                 state_thread.metadata.id.str()
 		'rollout_path':       state_thread.metadata.rollout_path.clone()
 		'source':             state_thread.metadata.source.clone()
 		'history_mode':       state_thread.metadata.history_mode.as_str()
@@ -897,7 +897,7 @@ pub fn (pool &SqlitePool) fetch_all_query(query &sqlx.Query) ![]sqlx.Row {
 			mut threads := []&ThreadStateRow{}
 			for _, state_thread in db.threads {
 				if !state_thread.metadata.archived_at.has_value && state_thread.memory_mode == 'enabled'
-					&& state_thread.metadata.id.value != current_id
+					&& state_thread.metadata.id.str() != current_id
 					&& state_thread.updated_at_ms >= max_age_cutoff && state_thread.updated_at_ms <= idle_cutoff
 					&& (allowed.len == 0 || state_thread.metadata.source in allowed) {
 					threads << state_thread
@@ -1136,7 +1136,7 @@ fn new_in_memory_state_runtime(config sqlite.SqliteConfig, default_provider stri
 
 // STUB: upsert_thread is owned by state/src/runtime/threads.rs.
 pub fn (state &StateRuntime) upsert_thread(item &model.ThreadMetadata) ! {
-	id := item.id.value.clone()
+	id := item.id.str()
 	mut memory_mode := 'enabled'
 	unsafe {
 		if id in state.pool.threads {
@@ -1156,7 +1156,7 @@ pub fn (state &StateRuntime) upsert_thread(item &model.ThreadMetadata) ! {
 
 // STUB: set_thread_memory_mode is owned by state/src/runtime/threads.rs.
 pub fn (state &StateRuntime) set_thread_memory_mode(thread_id codex_protocol.ThreadId, mode &string) ! {
-	id := thread_id.value
+	id := thread_id.str()
 	unsafe {
 		mut pool := state.pool
 		if id !in pool.threads {
@@ -1170,7 +1170,7 @@ pub fn (state &StateRuntime) set_thread_memory_mode(thread_id codex_protocol.Thr
 // STUB: delete_thread is owned by state/src/runtime/threads.rs and invokes the translated memory
 // cleanup hook after removing the state row.
 pub fn (state &StateRuntime) delete_thread(thread_id codex_protocol.ThreadId) !u64 {
-	id := thread_id.value.clone()
+	id := thread_id.str()
 	mut deleted := u64(0)
 	unsafe {
 		mut pool := state.pool
@@ -1179,7 +1179,7 @@ pub fn (state &StateRuntime) delete_thread(thread_id codex_protocol.ThreadId) !u
 			deleted = 1
 		}
 	}
-	state.memories.delete_thread_memory(codex_protocol.ThreadId{ value: id })!
+	state.memories.delete_thread_memory(thread_id)!
 	return deleted
 }
 
@@ -1347,7 +1347,7 @@ fn push_thread_filters(mut builder sqlx.QueryBuilder, options ThreadFilterOption
 			builder.push(' AND threads.id ')
 			builder.push(operator)
 			builder.push(' ')
-			builder.push_bind(anchor.id.value.value.clone())
+			builder.push_bind(anchor.id.value.str())
 			builder.push(')')
 		}
 		builder.push(')')

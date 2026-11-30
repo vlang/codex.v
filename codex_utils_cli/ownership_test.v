@@ -38,12 +38,12 @@ fn test_env_display_borrows_maps_and_generic_names() {
 fn test_resume_borrows_names_and_preserves_empty_and_nul_paths() ! {
 	name := cli_owned_fixture('two words')
 	view := BorrowedThreadName{true, &name}
-	assert resume_command(view, BorrowedResumeThreadId{})? == "codex resume 'two words'"
-	assert resume_command(view, BorrowedResumeThreadId{})? == "codex resume 'two words'"
+	assert resume_command(view, none)? == "codex resume 'two words'"
+	assert resume_command(view, none)? == "codex resume 'two words'"
 	assert name == 'two words'
 	id_source := cli_owned_fixture('123e4567-e89b-12d3-a456-426614174000')
 	id := thread_id.from_string(&id_source)!
-	id_view := BorrowedResumeThreadId{true, &id}
+	id_view := ?thread_id.ThreadId(id)
 	empty := cli_owned_fixture('')
 	empty_view := BorrowedThreadName{true, &empty}
 	assert resume_command(empty_view, id_view)? == 'codex resume 123e4567-e89b-12d3-a456-426614174000'
@@ -54,7 +54,7 @@ fn test_resume_borrows_names_and_preserves_empty_and_nul_paths() ! {
 	assert empty == ''
 	assert id_source == '123e4567-e89b-12d3-a456-426614174000'
 	nul := cli_owned_fixture('name\0with-nul')
-	assert resume_command(BorrowedThreadName{true, &nul}, BorrowedResumeThreadId{})? == 'codex resume <command included NUL byte>'
+	assert resume_command(BorrowedThreadName{true, &nul}, none)? == 'codex resume <command included NUL byte>'
 	assert nul == 'name\0with-nul'
 	tokens := [cli_owned_fixture('before'), cli_owned_fixture('nul\0byte')]
 	assert parse_command.shlex_join(&tokens) == '<command included NUL byte>'

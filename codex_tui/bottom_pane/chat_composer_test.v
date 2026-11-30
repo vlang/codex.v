@@ -1069,7 +1069,7 @@ fn test_clear_for_ctrl_c_preserves_pending_paste_history_entry() {
 	assert history_entry.text == placeholder
 	assert history_entry.text_elements == [user_input.TextElement.new(user_input.ByteRange{
 		start: 0
-		end:   placeholder.len
+		end:   uint(placeholder.len)
 	}, placeholder.clone())]
 	assert history_entry.local_image_paths.len == 0
 	assert history_entry.pending_pastes == [PendingPaste{
@@ -1234,7 +1234,7 @@ fn test_clear_for_ctrl_c_preserves_image_draft_state() {
 	assert history_entry.text == placeholder
 	assert history_entry.text_elements == [user_input.TextElement.new(user_input.ByteRange{
 		start: 0
-		end:   placeholder.len
+		end:   uint(placeholder.len)
 	}, placeholder.clone())]
 	assert history_entry.local_image_paths == [path.clone()]
 	composer.apply_history_entry(history_entry)
@@ -1256,12 +1256,12 @@ fn test_clear_for_ctrl_c_preserves_remote_offset_image_labels() {
 	local_image_path := '/tmp/local-draft.png'
 	composer.set_text_content(text.clone(), [user_input.TextElement.new(user_input.ByteRange{
 		start: 0
-		end:   '[Image #2]'.len
+		end:   uint('[Image #2]'.len)
 	}, '[Image #2]')], [local_image_path.clone()])
 	expected_text := composer.current_text()
 	expected_elements := composer.text_elements()
 	assert expected_text == '[Image #2] draft'
-	assert expected_elements[0].placeholder_text(&expected_text) or { '' } == '[Image #2]'
+	assert expected_elements[0].placeholder(&expected_text).to_owned() or { '' } == '[Image #2]'
 	cleared := composer.clear_for_ctrl_c() or { panic('expected draft to clear') }
 	assert cleared == expected_text
 	history_entry := composer.history.navigate_up(&composer.app_event_tx) or {
@@ -1286,7 +1286,7 @@ fn test_apply_history_entry_preserves_local_placeholders_after_remote_prefix() {
 		text:              '[Image #2] draft'
 		text_elements:     [user_input.TextElement.new(user_input.ByteRange{
 			start: 0
-			end:   '[Image #2]'.len
+			end:   uint('[Image #2]'.len)
 		}, '[Image #2]')]
 		local_image_paths: [local_image_path.clone()]
 		remote_image_urls: [remote_image_url.clone()]
@@ -1295,7 +1295,7 @@ fn test_apply_history_entry_preserves_local_placeholders_after_remote_prefix() {
 	assert restored_text == '[Image #2] draft'
 	restored_elements := composer.text_elements()
 	assert restored_elements.len == 1
-	assert restored_elements[0].placeholder_text(&restored_text) or { '' } == '[Image #2]'
+	assert restored_elements[0].placeholder(&restored_text).to_owned() or { '' } == '[Image #2]'
 	assert composer.local_image_paths() == [local_image_path]
 	assert composer.remote_image_urls() == [remote_image_url]
 }
@@ -2492,7 +2492,7 @@ fn test_handle_paste_large_uses_placeholder_and_replaces_on_submit() {
 
 fn test_submit_at_character_limit_succeeds() {
 	mut composer := new_test_composer()
-	input := 'x'.repeat(user_input.max_user_input_text_chars)
+	input := 'x'.repeat(int(user_input.max_user_input_text_chars))
 	composer.draft.textarea.set_text_clearing_elements(&input)
 	result, _ := composer.handle_key_event(composer_test_key(.enter))
 	assert result.kind == .submitted
@@ -2501,7 +2501,7 @@ fn test_submit_at_character_limit_succeeds() {
 
 fn test_oversized_submit_reports_error_and_restores_draft() {
 	mut composer := new_test_composer()
-	input := 'x'.repeat(user_input.max_user_input_text_chars + 1)
+	input := 'x'.repeat(int(user_input.max_user_input_text_chars) + 1)
 	composer.draft.textarea.set_text_clearing_elements(&input)
 	result, _ := composer.handle_key_event(composer_test_key(.enter))
 	assert result.kind == .no_result
@@ -2515,7 +2515,7 @@ fn test_oversized_submit_reports_error_and_restores_draft() {
 fn test_oversized_queued_submission_reports_error_and_restores_draft() {
 	mut composer := new_test_composer()
 	composer.set_queue_submissions(true)
-	input := 'x'.repeat(user_input.max_user_input_text_chars + 1)
+	input := 'x'.repeat(int(user_input.max_user_input_text_chars) + 1)
 	composer.draft.textarea.set_text_clearing_elements(&input)
 	result, _ := composer.handle_key_event(composer_test_key(.enter))
 	assert result.kind == .no_result
@@ -3348,7 +3348,7 @@ fn test_file_completion_preserves_large_paste_placeholder_elements() {
 	assert text == '${placeholder} src/main.rs '
 	elements := composer.draft.textarea.text_elements()
 	assert elements.len == 1
-	assert elements[0].placeholder_text(&text) or { '' } == placeholder
+	assert elements[0].placeholder(&text).to_owned() or { '' } == placeholder
 	result, _ := composer.handle_key_event(composer_test_key(.enter))
 	assert result.kind == .submitted
 	assert result.text == '${large} src/main.rs'
@@ -3825,7 +3825,7 @@ fn test_set_text_content_reattaches_images_without_placeholder_metadata() {
 	// still associate the path with the atomic element's text range.
 	text_elements := [user_input.TextElement.new(user_input.ByteRange{
 		start: 0
-		end:   placeholder.len
+		end:   uint(placeholder.len)
 	}, none)]
 	path := '/tmp/image1.png'
 	composer.set_text_content(text, text_elements, [path.clone()])
@@ -3844,7 +3844,7 @@ fn test_large_paste_preserves_image_text_elements_on_submit() {
 	expected := '${large_content} [Image #1]'
 	assert result.text == expected
 	assert result.text_elements.len == 1
-	assert result.text_elements[0].placeholder_text(&result.text) or { '' } == '[Image #1]'
+	assert result.text_elements[0].placeholder(&result.text).to_owned() or { '' } == '[Image #1]'
 	assert result.text_elements[0].byte_range.start == large_content.len + 1
 	assert result.text_elements[0].byte_range.end == large_content.len + 1 + '[Image #1]'.len
 	assert composer.take_recent_submission_images() == [path]
@@ -3862,7 +3862,7 @@ fn test_large_paste_with_leading_whitespace_trims_and_shifts_elements() {
 	trimmed := large_content.trim_space()
 	assert result.text == '${trimmed} [Image #1]'
 	assert result.text_elements.len == 1
-	assert result.text_elements[0].placeholder_text(&result.text) or { '' } == '[Image #1]'
+	assert result.text_elements[0].placeholder(&result.text).to_owned() or { '' } == '[Image #1]'
 	assert result.text_elements[0].byte_range.start == trimmed.len + 1
 	assert result.text_elements[0].byte_range.end == trimmed.len + 1 + '[Image #1]'.len
 	assert composer.take_recent_submission_images() == [path]
@@ -3879,7 +3879,7 @@ fn test_pasted_crlf_normalizes_newlines_for_elements() {
 	assert result.text == 'line1\nline2\n [Image #1]'
 	assert !result.text.contains('\r')
 	assert result.text_elements.len == 1
-	assert result.text_elements[0].placeholder_text(&result.text) or { '' } == '[Image #1]'
+	assert result.text_elements[0].placeholder(&result.text).to_owned() or { '' } == '[Image #1]'
 	assert result.text_elements[0].byte_range.start == 'line1\nline2\n '.len
 	assert result.text_elements[0].byte_range.end == 'line1\nline2\n [Image #1]'.len
 	assert composer.take_recent_submission_images() == [path]
@@ -3917,7 +3917,7 @@ fn test_attach_image_without_text_submits_empty_text_and_images() {
 	assert result.text == '[Image #1]'
 	assert result.text_elements == [user_input.TextElement.new(user_input.ByteRange{
 		start: 0
-		end:   '[Image #1]'.len
+		end:   uint('[Image #1]'.len)
 	}, '[Image #1]')]
 	images := composer.take_recent_submission_images()
 	assert images == [path]
@@ -4013,11 +4013,11 @@ fn test_deleting_reordered_image_one_renumbers_text_in_place() {
 	start2 := text.index(placeholder2) or { panic('placeholder2 present') }
 	start1 := text.index(placeholder1) or { panic('placeholder1 present') }
 	composer.set_text_content(text, [user_input.TextElement.new(user_input.ByteRange{
-		start: start2
-		end:   start2 + placeholder2.len
+		start: uint(start2)
+		end:   uint(start2 + placeholder2.len)
 	}, placeholder2), user_input.TextElement.new(user_input.ByteRange{
-		start: start1
-		end:   start1 + placeholder1.len
+		start: uint(start1)
+		end:   uint(start1 + placeholder1.len)
 	}, placeholder1.clone())], [path1, path2.clone()])
 	composer.draft.textarea.set_cursor(start1 + placeholder1.len)
 	composer.handle_key_event(composer_test_key(.backspace))
@@ -4494,7 +4494,7 @@ fn test_prepare_submission_keeps_remote_offset_local_placeholder_numbering() {
 	composer.set_remote_image_urls(['https://example.com/one.png'])
 	composer.set_text_content('[Image #2] hello', [user_input.TextElement.new(user_input.ByteRange{
 		start: 0
-		end:   '[Image #2]'.len
+		end:   uint('[Image #2]'.len)
 	}, '[Image #2]')], ['/tmp/local.png'])
 	prepared := composer.prepare_submission_text( /* record_history */
 	true) or {

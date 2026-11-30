@@ -93,7 +93,7 @@ pub fn (history &InitialHistory) get_multi_agent_version() ?codex_protocol.Multi
 	for item in history.items {
 		if item.kind == .session_meta {
 			if history.kind != .resumed || (if id := item.session_meta_id {
-				id.value == history.conversation_id.value
+				id == history.conversation_id
 			} else {
 				false
 			}) {

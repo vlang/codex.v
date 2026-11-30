@@ -15,20 +15,11 @@ pub:
 	value     &string = unsafe { nil }
 }
 
-// Rust's Option<ThreadId> is Copy because its UUID is inline. The existing V
-// dependency stores an owned string instead; this Copy-equivalent optional view
-// preserves the caller's ID without adding a clone or consuming that string.
-pub struct BorrowedResumeThreadId {
-pub:
-	has_value bool
-	value     &thread_id.ThreadId = unsafe { nil }
-}
-
-pub fn resume_command(thread_name BorrowedThreadName, id BorrowedResumeThreadId) ?string {
+pub fn resume_command(thread_name BorrowedThreadName, id ?thread_id.ThreadId) ?string {
 	resume_target := if thread_name.has_value && thread_name.value.len != 0 {
 		thread_name.value.clone()
-	} else if id.has_value {
-		id.value.str()
+	} else if value := id {
+		value.str()
 	} else {
 		return none
 	}
@@ -41,12 +32,10 @@ pub fn resume_command(thread_name BorrowedThreadName, id BorrowedResumeThreadId)
 	return 'codex resume ${escaped}'
 }
 
-pub fn resume_hint(thread_name BorrowedThreadName, id BorrowedResumeThreadId) ?string {
-	if !id.has_value {
-		return none
-	}
+pub fn resume_hint(thread_name BorrowedThreadName, id ?thread_id.ThreadId) ?string {
+	value := id or { return none }
 	if thread_name.has_value && thread_name.value.len != 0 {
-		return 'codex resume, then select ${*thread_name.value} (${id.value.str()})'
+		return 'codex resume, then select ${*thread_name.value} (${value.str()})'
 	}
-	return resume_command(BorrowedThreadName{}, id)
+	return resume_command(BorrowedThreadName{}, value)
 }

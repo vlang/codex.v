@@ -74,7 +74,7 @@ fn write_rollout(config &codex_core.Config, id codex_protocol.ThreadId, timestam
 	os.mkdir_all(os.dir(rollout_path))!
 	session_meta := codex_protocol.SessionMetaLine{
 		meta: codex_protocol.SessionMeta{
-			session_id:     codex_protocol.SessionId{ value: id.value.clone() }
+			session_id:     codex_protocol.SessionId.from_thread_id(id)
 			id:             id
 			timestamp:      timestamp.clone()
 			cwd:            os.join_path(config.codex_home, 'project')
@@ -94,8 +94,8 @@ fn write_rollout(config &codex_core.Config, id codex_protocol.ThreadId, timestam
 			'timestamp': serde_json.Value.string(timestamp.clone())
 			'type':      serde_json.Value.string('session_meta')
 			'payload':   serde_json.Value.object({
-				'session_id':        serde_json.Value.string(meta.session_id.value.clone())
-				'id':                serde_json.Value.string(meta.id.value.clone())
+				'session_id':        serde_json.Value.string(meta.session_id.str())
+				'id':                serde_json.Value.string(meta.id.str())
 				'timestamp':         serde_json.Value.string(meta.timestamp.clone())
 				'cwd':               serde_json.Value.string(meta.cwd.clone())
 				'originator':        serde_json.Value.string(meta.originator.clone())
@@ -136,10 +136,10 @@ fn write_rollout(config &codex_core.Config, id codex_protocol.ThreadId, timestam
 	return rollout_path
 }
 
-// Rust ThreadId is Copy (UUID bytes); its temporary V owner stores a string,
-// requiring a visible storage copy wherever those source tests reuse the UUID.
+// The inline UUID preserves Rust ThreadId Copy behavior. This existing test
+// helper now delegates to its allocation-free Clone operation.
 fn copy_id(id &codex_protocol.ThreadId) codex_protocol.ThreadId {
-	return codex_protocol.ThreadId{ value: id.value.clone() }
+	return id.clone()
 }
 
 fn present_id(value &OptionalThread) ?string {
@@ -183,10 +183,10 @@ fn test_resolves_name_and_preview_from_server_list() {
 	switched_provider := lookup_name(&config, &fixture_named_label, &collections, .embedded, &other_provider) or { panic(err.msg()) }
 	remote := lookup_name(&other_config, &fixture_named_label, &collections, .remote, /*model_provider*/
 		&absent_provider) or { panic(err.msg()) }
-	assert present_id(&named) == ?string(named_id.value.clone())
-	assert present_id(&preview) == ?string(preview_id.value.clone())
-	assert present_id(&switched_provider) == ?string(other_id.value.clone())
-	assert present_id(&remote) == ?string(other_id.value.clone())
+	assert present_id(&named) == ?string(named_id.str())
+	assert present_id(&preview) == ?string(preview_id.str())
+	assert present_id(&switched_provider) == ?string(other_id.str())
+	assert present_id(&remote) == ?string(other_id.str())
 }
 
 fn test_rejects_duplicate_labels_across_server_pages() {
@@ -260,7 +260,7 @@ fn test_skips_stale_listed_thread_before_valid_label() {
 	collections := [SessionCollection.active]
 	provider := BorrowedModelProvider{ has_value: true, value: &config.model_provider_id }
 	found := lookup_name(&config, &fixture_duplicate_label, &collections, .embedded, &provider) or { panic(err.msg()) }
-	assert present_id(&found) == ?string(valid_id.value.clone())
+	assert present_id(&found) == ?string(valid_id.str())
 }
 
 fn test_uses_listed_thread_when_older_server_cannot_read_it() {
@@ -316,7 +316,7 @@ fn test_uses_listed_thread_when_older_server_cannot_read_it() {
 		read := &requests[1]
 		assert read is codex_app_server_protocol.ClientRequestThreadRead
 		if read is codex_app_server_protocol.ClientRequestThreadRead {
-			assert read.params.thread_id == id.value
+			assert read.params.thread_id == id.str()
 			assert !read.params.include_turns
 		}
 	}
@@ -336,7 +336,7 @@ fn test_borrowed_label_and_lookup_inputs_remain_reusable() {
 		home_owner = home_owner.to_owned()
 	}
 	id := thread_id.new()
-	owner := codex_app_server_protocol.Thread{ id: id.value.clone(), name: name, preview: preview }
+	owner := codex_app_server_protocol.Thread{ id: id.str(), name: name, preview: preview }
 	assert display_label(&owner) == query
 	assert display_label(&owner) == query
 	assert owner.name or { '' } == '\u2003saved-session\u00a0'
@@ -356,7 +356,7 @@ fn test_borrowed_label_and_lookup_inputs_remain_reusable() {
 	first := lookup(mut session, &home, &query, &collections, &sources, &provider) or { panic(err.msg()) }
 	second := lookup(mut session, &home, &query, &collections, &sources, &provider) or { panic(err.msg()) }
 	assert first.has_value && second.has_value
-	assert first.value.id == id.value && second.value.id == id.value
+	assert first.value.id == id.str() && second.value.id == id.str()
 	assert query == 'saved-session'
 	assert provider_owner == 'borrowed-provider'
 	assert home_owner == '/borrowed-home'
@@ -436,7 +436,7 @@ fn test_blank_label_skips_server_and_duplicate_same_id_remains_unique() {
 	assert !(lookup(mut empty_session, &home, &blank, &collections, &sources, &provider) or { panic(err.msg()) }).has_value
 	assert observer.named_session_fixture_requests().len == 0
 	id := thread_id.new()
-	listed := codex_app_server_protocol.Thread{ id: id.value.clone(), name: fixture_named_label }
+	listed := codex_app_server_protocol.Thread{ id: id.str(), name: fixture_named_label }
 	replies := [
 		codex_app_server_client.NamedSessionReply(codex_app_server_protocol.ThreadListResponse{
 			data: [
@@ -482,7 +482,7 @@ fn test_uuid_parse_accepts_source_forms_and_keeps_borrowed_input() {
 fn test_read_failures_keep_typed_errors_and_filter_only_stale_metadata() {
 	id := thread_id.new()
 	path := '/server/sessions/listed.jsonl'
-	listed := codex_app_server_protocol.Thread{ id: id.value.clone(), name: fixture_named_label, path: path }
+	listed := codex_app_server_protocol.Thread{ id: id.str(), name: fixture_named_label, path: path }
 	home_owner := '/local'
 	home := std_path.Path.new(&home_owner)
 	collections := [SessionCollection.active]
@@ -523,15 +523,15 @@ fn test_read_failures_keep_typed_errors_and_filter_only_stale_metadata() {
 fn test_read_must_confirm_id_and_label_and_legacy_local_path_must_exist() {
 	id := thread_id.new()
 	other_id := thread_id.new()
-	listed := codex_app_server_protocol.Thread{ id: id.value.clone(), name: fixture_named_label }
+	listed := codex_app_server_protocol.Thread{ id: id.str(), name: fixture_named_label }
 	home_owner := '/local'
 	home := std_path.Path.new(&home_owner)
 	collections := [SessionCollection.active]
 	sources := [[codex_app_server_protocol.ThreadSourceKind.cli]]
 	provider := BorrowedModelProvider{}
 	changed := [
-		codex_app_server_protocol.Thread{ id: other_id.value.clone(), name: fixture_named_label },
-		codex_app_server_protocol.Thread{ id: id.value.clone(), name: fixture_preview_label },
+		codex_app_server_protocol.Thread{ id: other_id.str(), name: fixture_named_label },
+		codex_app_server_protocol.Thread{ id: id.str(), name: fixture_preview_label },
 	]
 	for index in 0 .. changed.len {
 		replies := [
@@ -542,7 +542,7 @@ fn test_read_must_confirm_id_and_label_and_legacy_local_path_must_exist() {
 		assert !(lookup(mut session, &home, &fixture_named_label, &collections, &sources, &provider) or { panic(err.msg()) }).has_value
 	}
 	for path in ['/local/sessions-old/thread.jsonl', '/local/sessions/missing.jsonl'] {
-		candidate := codex_app_server_protocol.Thread{ id: id.value.clone(), name: fixture_named_label, path: path }
+		candidate := codex_app_server_protocol.Thread{ id: id.str(), name: fixture_named_label, path: path }
 		replies := [codex_app_server_client.NamedSessionReply(codex_app_server_protocol.ThreadListResponse{ data: [candidate] })]
 		handle := codex_app_server_client.AppServerRequestHandle.named_session_rpc_fixture(replies)
 		observer := handle.clone()

@@ -218,11 +218,10 @@ pub fn (mut textarea TextArea) insert_str_at(position int, text &string) {
 // STUB: crate::bottom_pane::textarea::TextArea element range maintenance.
 fn (mut textarea TextArea) shift_elements(position int, delta int) {
 	for id, element in textarea.elements {
-		if element.byte_range.start >= position {
-			textarea.elements[id] = user_input.TextElement.new(user_input.ByteRange{
-				start: element.byte_range.start + delta
-				end:   element.byte_range.end + delta
-			}, element.not_hidden_placeholder_for_conversion_only())
+		if element.byte_range.start >= uint(position) {
+			textarea.elements[id] = element.map_range(fn [delta] (range user_input.ByteRange) user_input.ByteRange {
+				return user_input.ByteRange{ start: uint(int(range.start) + delta), end: uint(int(range.end) + delta) }
+			})
 		}
 	}
 }
@@ -234,8 +233,8 @@ pub fn (mut textarea TextArea) insert_element(text &string) u64 {
 	start := textarea.cursor_position
 	textarea.insert_str_at(start, text)
 	textarea.elements[id] = user_input.TextElement.new(user_input.ByteRange{
-		start: start
-		end:   start + text.len
+		start: uint(start)
+		end:   uint(start + text.len)
 	}, text.clone())
 	return id
 }
@@ -255,7 +254,7 @@ pub fn (mut textarea TextArea) set_text_with_elements(text &string, elements &[]
 	for element in *elements {
 		id := textarea.next_element_id
 		textarea.next_element_id++
-		textarea.elements[id] = user_input.TextElement.new(element.byte_range, element.not_hidden_placeholder_for_conversion_only())
+		textarea.elements[id] = element.clone()
 	}
 }
 
@@ -266,13 +265,12 @@ pub fn (mut textarea TextArea) replace_range(start int, end int, replacement &st
 	delta := replacement.len - (right - left)
 	mut kept := map[u64]user_input.TextElement{}
 	for id, element in textarea.elements {
-		if element.byte_range.end <= left {
+		if element.byte_range.end <= uint(left) {
 			kept[id] = element
-		} else if element.byte_range.start >= right {
-			kept[id] = user_input.TextElement.new(user_input.ByteRange{
-				start: element.byte_range.start + delta
-				end:   element.byte_range.end + delta
-			}, element.not_hidden_placeholder_for_conversion_only())
+		} else if element.byte_range.start >= uint(right) {
+			kept[id] = element.map_range(fn [delta] (range user_input.ByteRange) user_input.ByteRange {
+				return user_input.ByteRange{ start: uint(int(range.start) + delta), end: uint(int(range.end) + delta) }
+			})
 		}
 	}
 	textarea.elements = kept.clone()
@@ -297,7 +295,7 @@ pub fn (mut textarea TextArea) retract_paste_burst(start int) bool {
 pub fn (textarea &TextArea) text_elements() []user_input.TextElement {
 	mut result := []user_input.TextElement{}
 	for _, element in textarea.elements {
-		result << user_input.TextElement.new(element.byte_range, element.not_hidden_placeholder_for_conversion_only())
+		result << element.clone()
 	}
 	result.sort(a.byte_range.start < b.byte_range.start)
 	return result
@@ -306,15 +304,15 @@ pub fn (textarea &TextArea) text_elements() []user_input.TextElement {
 // STUB: crate::bottom_pane::textarea::TextArea::element_payloads.
 pub fn (textarea &TextArea) element_payloads() []string {
 	text := textarea.text()
-	return textarea.text_elements().map(it.placeholder_text(&text) or { '' })
+	return textarea.text_elements().map(it.placeholder(&text).to_owned() or { '' })
 }
 
 // STUB: crate::bottom_pane::textarea::TextArea::text_element_snapshots.
 pub fn (textarea &TextArea) text_element_snapshots() []TextElementSnapshot {
 	mut result := []TextElementSnapshot{}
 	for id, element in textarea.elements {
-		payload := element.placeholder_text(&textarea.buffer) or { '' }
-		result << TextElementSnapshot{ id: id, start: element.byte_range.start, end: element.byte_range.end, text: payload }
+		payload := element.placeholder(&textarea.buffer).to_owned() or { '' }
+		result << TextElementSnapshot{ id: id, start: int(element.byte_range.start), end: int(element.byte_range.end), text: payload }
 	}
 	result.sort(a.start < b.start)
 	return result
@@ -332,7 +330,7 @@ pub fn (mut textarea TextArea) add_element_range(start int, end int) ?u64 {
 	}
 	id := textarea.next_element_id
 	textarea.next_element_id++
-	textarea.elements[id] = user_input.TextElement.new(user_input.ByteRange{ start: start, end: end }, textarea.buffer[start..end].clone())
+	textarea.elements[id] = user_input.TextElement.new(user_input.ByteRange{ start: uint(start), end: uint(end) }, textarea.buffer[start..end].clone())
 	return id
 }
 
@@ -444,7 +442,7 @@ pub fn (mut textarea TextArea) input(key_event terminal_event.KeyEvent) {
 		.left {
 			for _, element in textarea.elements {
 				if textarea.cursor_position == element.byte_range.end {
-					textarea.set_cursor(element.byte_range.start)
+					textarea.set_cursor(int(element.byte_range.start))
 					return
 				}
 			}
@@ -453,7 +451,7 @@ pub fn (mut textarea TextArea) input(key_event terminal_event.KeyEvent) {
 		.right {
 			for _, element in textarea.elements {
 				if textarea.cursor_position == element.byte_range.start {
-					textarea.set_cursor(element.byte_range.end)
+					textarea.set_cursor(int(element.byte_range.end))
 					return
 				}
 			}
@@ -463,7 +461,7 @@ pub fn (mut textarea TextArea) input(key_event terminal_event.KeyEvent) {
 			for _, element in textarea.elements {
 				if textarea.cursor_position > element.byte_range.start && textarea.cursor_position <= element.byte_range.end {
 					empty := ''
-					textarea.replace_range(element.byte_range.start, element.byte_range.end, &empty)
+					textarea.replace_range(int(element.byte_range.start), int(element.byte_range.end), &empty)
 					return
 				}
 			}
@@ -477,7 +475,7 @@ pub fn (mut textarea TextArea) input(key_event terminal_event.KeyEvent) {
 			for _, element in textarea.elements {
 				if textarea.cursor_position >= element.byte_range.start && textarea.cursor_position < element.byte_range.end {
 					empty := ''
-					textarea.replace_range(element.byte_range.start, element.byte_range.end, &empty)
+					textarea.replace_range(int(element.byte_range.start), int(element.byte_range.end), &empty)
 					return
 				}
 			}
@@ -521,8 +519,8 @@ fn (textarea &TextArea) element_highlights(element_style rat_style.Style) []High
 	mut highlights := []Highlight{}
 	for _, element in textarea.elements {
 		highlights << Highlight{
-			start: element.byte_range.start
-			end:   element.byte_range.end
+			start: int(element.byte_range.start)
+			end:   int(element.byte_range.end)
 			style: element_style
 		}
 	}
@@ -644,8 +642,8 @@ pub fn HistoryEntry.new_with_at_mentions(text string, at_mentions_enabled bool) 
 	mut elements := []user_input.TextElement{}
 	for value in decoded.task_mention_ranges {
 		elements << user_input.TextElement.new(user_input.ByteRange{
-			start: value.start
-			end:   value.end
+			start: uint(value.start)
+			end:   uint(value.end)
 		}, none)
 	}
 	bindings := decoded.mentions.map(MentionBinding{
@@ -818,7 +816,7 @@ pub fn (mut history ChatComposerHistory) navigate_up(sender &app_event_sender.Ap
 	if history.navigation_index >= history.entry_count {
 		return clone_history_entry(&history.entries[history.navigation_index - history.entry_count])
 	}
-	id := protocol_thread_id.ThreadId{ value: history.thread_id.value.clone() }
+	id := history.thread_id
 	sender.send(app_event.lookup_message_history_entry(id, history.navigation_index, history.log_id))
 	return none
 }
@@ -836,7 +834,7 @@ pub fn (mut history ChatComposerHistory) navigate_down(sender &app_event_sender.
 	if history.navigation_index >= history.entry_count {
 		return clone_history_entry(&history.entries[history.navigation_index - history.entry_count])
 	}
-	id := protocol_thread_id.ThreadId{ value: history.thread_id.value.clone() }
+	id := history.thread_id
 	sender.send(app_event.lookup_message_history_entry(id, history.navigation_index, history.log_id))
 	return none
 }
@@ -2575,10 +2573,10 @@ pub fn (mut composer ChatComposer) sync_slash_command_elements() {
 	}
 	composer_text := composer.draft.textarea.text()
 	for element in composer.draft.textarea.text_elements() {
-		placeholder := element.placeholder_text(&composer_text) or { '' }
+		placeholder := element.placeholder(&composer_text).to_owned() or { '' }
 		if placeholder.starts_with('/')
 			&& (element.byte_range.start != 0 || element.byte_range.end != desired_end) {
-			composer.draft.textarea.remove_element_range(element.byte_range.start, element.byte_range.end)
+			composer.draft.textarea.remove_element_range(int(element.byte_range.start), int(element.byte_range.end))
 		}
 	}
 	if desired_end > 0
