@@ -1,10 +1,118 @@
 # Translation validation
 
-This file records validation of the current MCP/dynamic-tools/realtime/citation
+This file records validation of the current shell-environment/input-request/parsed-command
 continuation and earlier translation batches. Source coverage and remaining
 runtime boundaries are documented in [PORTING_STATUS.md](PORTING_STATUS.md) and
 [TRANSLATION_SOURCE_MAP.json](TRANSLATION_SOURCE_MAP.json). Results below are local
 unless explicitly identified as a GitHub Actions result.
+
+## Shell environment, input requests, and parsed commands continuation
+
+This continuation starts from the PR #6 squash merge,
+`bb23137b6dfa81e84aa4cbb96d62c4385b6a0f58`. PR #6 was merged only after its exact
+head `b2445f7abad17d60e52ee24a3907d43912a7d04a` passed the
+[Build workflow](https://github.com/vlang/codex.v/actions/runs/46400003773).
+Codex remains pinned at `8e694e955ae02ca737230a5468c55d5847074072`. Local
+validation uses unmodified V `0.5.2`, commit
+`da44f8514f2b787d88c9b6b569e21eae933c3b24`, on Linux x86-64. The compiler was
+rebuilt from that exact checkout and its source tree remains clean. No compiler
+or ownership-checker suppression is used.
+
+The three complete Codex runtime owners are `protocol/src/shell_environment.rs`,
+`request_user_input.rs`, and `parse_command.rs`: 456 runtime source lines plus
+156 companion-test lines. All six original Codex tests are retained; two are
+Windows-only. Source owners without original tests receive V representation and
+ownership checks, explicitly distinguished from upstream tests. Selected source
+dependency operations come from Rust 1.95, Serde 1.0.228, serde_json 1.0.149, and
+wildmatch 2.6.1 at the commits in the source map.
+
+The shell tests include the source's actual child-process scrubber, inheritance
+and override policy, and Windows startup-variable behavior. Additional checks
+cover lazy rejection of non-Unicode environments, Unix native byte preservation,
+Windows WTF-8/lone-surrogate conversion, repeated borrowed access, and consumed
+owners. Wildmatch retains all 17 original test functions and 93 parameter cases,
+including its 1,000-pattern randomized test. Request/command tests preserve
+legacy missing/null blocking behavior, all payload variants, wire defaults,
+duplicate and missing fields, numeric boundaries, sequence/map decoding, and
+nested owner reuse.
+
+The native process tests launch actual children and retain original Rust output
+and environment fixtures. Additional pipe-capacity tests drain independent stdout
+and stderr streams and close piped stdin, checking the behavior needed by the
+shell scrubber. Native errors retain raw codes, ErrorKind, messages, and distinct
+Debug representations. Path tests encode 30 Unix component cases, 57 Windows
+component cases, and 21 equality cases. The Unicode Debug table audit covers all
+1,112,064 valid scalars with zero mismatches; the shared lowercase table retains
+all 1,488 mappings.
+
+| Verified gate | Result |
+| --- | --- |
+| Format all 68 changed V files, repository `v fmt -verify .`, and diff whitespace | Passed |
+| Plain `v .`, immediately repeated after the ABI corrections | Passed twice |
+| Root executable `--help` and `--version` | Passed |
+| Final complete repository `v test .` with `VJOBS=2` | 263 passed, 3 native Windows entries skipped, 266 total |
+| Root `v -ownership` with default GC | Passed, including a fresh final build |
+| Direct CLI, status, and input ownership entries | Compiled and executed; runtime logs empty; CLI refreshed after ABI corrections |
+| Current protocol owners and selected native/dependency entries | Normal and direct ownership/no-GC checks passed |
+| Exact expanded Linux foundation workflow with GC disabled | All 152 entries compiled and executed; no runtime memory diagnostics |
+| Windows filesystem, environment, quoting, and native-process ownership type checks | Passed |
+| Native Windows process header and fixtures | Real COFF compilation and PE32+ linking passed; Windows execution is a hosted CI gate |
+
+The initial repository run had 260 passing entries, two failures, and two
+platform skips (264 total). One failure identified three new modules missing
+from the root import inventory: `std_char`, `std_env`, and `wildmatch`. The other
+was an old Windows-console fixture expecting `Other` for an unknown native error
+code. The complete pinned Rust decoder returns `Uncategorized`; the assertion
+now checks that exact source classification. Both integration corrections
+preserve the source behavior and are included in the final gates.
+
+Ownership analysis also exposed implementation mistakes during development.
+The translated environment insertion now binds its new entry before moving it
+into the owned array. Explicit cleanup retains the source's consumed constructor
+argument, argument-vector, exhausted environment iterator, captured map, rejected
+replacement key, and native transport-temporary destruction. Generated C was
+inspected to verify these boundaries and avoid double-cleaning elements already
+freed by array deletion. Native buffers always use their allocating C allocator.
+No check is disabled to accommodate these changes.
+
+The final Windows ABI review also found a signed-width mismatch: this compiler's
+V `int` is platform-sized, while the native C output slots are 32-bit. The
+comparison result and native error/flag outputs now use explicit `i32` storage
+and widen only by value. This preserves negative Windows comparison results and
+complete raw OS codes. The affected native and root checks were refreshed after
+that correction; unrelated test results remain recorded with their original run.
+
+The expanded Linux foundation gate compiles each selected test entry with
+`-ownership -d ownership -gc none -skip-running`, executes the resulting binary,
+and checks both exit status and runtime memory diagnostics. Original native
+Windows test entries are excluded from this Linux-only executable loop by their
+`*_windows_test.v` suffix and are covered by the native Windows job. The whole
+root no-GC configuration is not claimed; it remains separate from the passing
+root default-GC ownership build and direct no-GC foundation entries.
+
+The two original Windows quoting tests and portable path fixtures execute on
+Linux. Three additional original native Windows process tests preserve the
+32 Unicode environment-key case pairs, actual executable resolver including a
+broken symlink, and overlapped-pipe fallback. They receive ownership type checks
+and are retained for native Windows execution. The source suspended-thread test
+requires unselected creation-flags/spawn/kill APIs and is outside this surface.
+The native Windows C header, including those fixtures, additionally
+cross-compiles against actual Windows headers and links to a real PE32+ image
+importing `kernel32.dll` and `ntdll.dll`, with no substitute OS implementations.
+The local full generated V-to-Windows-C build is not claimed: the available
+TinyCC SDK lacks `synchapi.h`. Native Windows CI uses the installed GCC toolchain. These checks do not execute Windows syscalls.
+The workflow adds native macOS and Windows jobs for `std_ffi`, `std_env`,
+`std_io`, `std_path`, `std_process`, `wildmatch`, and the shell-environment module.
+Their hosted CI results must be read from the current pull request; they are not
+presented as local native execution. Other platform branches remain explicit
+scope boundaries in the source map.
+
+Relative to PR #6, the V-source marker audit removes 64 existing `STUB` markers and adds
+none: 2,726 markers in 343 V files become 2,662 in 333 V files. The three completed
+Codex owners, native environment/string/process modules, and wildcard owner
+contain no markers. Existing incomplete standard-library and application
+surfaces remain identified. The selected source surfaces are translated; this
+is not a claim that the full interactive application is implemented.
 
 ## MCP, dynamic tools, realtime, and memory citations continuation
 

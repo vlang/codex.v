@@ -12,8 +12,10 @@ pub fn (path &Path) is_absolute() bool {
 	}
 }
 
-// STUB: std::path::Path::to_path_buf clones the borrowed native-path bytes into
-// an owned V string, matching the Rust PathBuf allocation boundary.
+// std::path::Path::to_path_buf at Rust 1.95
+// 59807616e1fa2540724bfbac14d7976d7e4a3860 clones the borrowed native bytes.
+// This existing V AsRef path adapter returns PathBuf's owned string storage;
+// the typed PathBuf public owner wraps the same byte representation.
 pub fn (path &Path) to_path_buf() string {
 	return (*path.source)[path.start..path.end].clone()
 }

@@ -248,7 +248,9 @@ import rust_rand as _
 import serde_json as _
 import shlex as _
 import sqlx as _
+import std_char as _
 import std_collections as _
+import std_env as _
 import std_ffi as _
 import std_fmt as _
 import std_fs as _
@@ -273,6 +275,7 @@ import url as _
 import urlencoding as _
 import uuid as _
 import vt100 as _
+import wildmatch as _
 import windows_sys.win32.foundation as _
 import windows_sys.win32.system.console as _
 import bytes as _

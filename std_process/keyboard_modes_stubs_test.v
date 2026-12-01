@@ -2,7 +2,7 @@ module std_process
 
 import std_path
 
-// STUB: verify the native process boundary preserves borrowed executables,
+// Verify the native process boundary preserves borrowed executables,
 // arguments, environment overrides, null input/error streams, and failure status.
 fn test_command_output_preserves_native_process_contract() {
 	$if !windows {

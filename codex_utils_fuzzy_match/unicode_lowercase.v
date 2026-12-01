@@ -1,38 +1,6 @@
 module codex_utils_fuzzy_match
 
-// V's one-scalar lowercase conversion cannot express Rust char::to_lowercase expansions.
-// The fixed-size result represents Rust's small lowercase iterator without allocating per char.
-struct LowercaseScalars {
-	values [3]rune
-	len    int
-}
-
-fn lowercase_char(value rune) LowercaseScalars {
-	mut lo := 0
-	mut hi := lowercase_mappings.len / 24
-	for lo < hi {
-		mid := lo + (hi - lo) / 2
-		start := mid * 24
-		original := unicode_hex_value(&lowercase_mappings, start, 6)
-		if u32(value) < original {
-			hi = mid
-		} else if u32(value) > original {
-			lo = mid + 1
-		} else {
-			mut values := [3]rune{}
-			mut count := 0
-			for index in 0 .. 3 {
-				mapped := unicode_hex_value(&lowercase_mappings, start + (index + 1) * 6, 6)
-				if mapped > 0 {
-					values[count] = rune(mapped)
-					count++
-				}
-			}
-			return LowercaseScalars{ values: values, len: count }
-		}
-	}
-	return LowercaseScalars{ values: [value, rune(0), rune(0)]!, len: 1 }
-}
+import std_char
 
 // Rust str::to_lowercase additionally applies the language-independent Final_Sigma rule.
 // It skips case-ignorable scalars on both sides, then emits final sigma when preceded by a
@@ -44,7 +12,7 @@ pub fn lowercase_string(value &string) []rune {
 		if ch == `Σ` && sigma_is_word_final(&chars, index) {
 			lowered << `ς`
 		} else {
-			lowercase := lowercase_char(ch)
+			lowercase := std_char.to_lowercase(ch)
 			for lower_index in 0 .. lowercase.len {
 				lowered << lowercase.values[lower_index]
 			}

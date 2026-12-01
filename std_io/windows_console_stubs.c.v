@@ -5,7 +5,7 @@ $if windows || test {
 }
 
 $if windows {
-	// STUB: Rust std's Windows error formatter borrows the loaded ntdll module.
+	// Rust std's Windows error formatter borrows the loaded ntdll module.
 	fn C.GetModuleHandleW(&u16) voidptr
 }
 
@@ -21,13 +21,19 @@ pub fn Error.last_os_error() Error {
 	}
 }
 
-// STUB: Windows native error formatting at std::io's external dependency boundary.
-// Match Rust 1.95 std/sys/io/error/windows.rs, including HRESULT-encoded NTSTATUS,
-// strict UTF-16 validation, fallback errors, and trailing ASCII whitespace removal.
 fn windows_console_error_message(code u32) string {
 	$if test {
 		return 'fixture Windows error ${code}'
-	} $else $if windows {
+	} $else {
+		return windows_native_error_message(code)
+	}
+}
+
+// Rust 1.95 std/sys/io/error/windows.rs, including HRESULT-encoded NTSTATUS,
+// strict UTF-16 validation, fallback errors, and trailing ASCII whitespace removal.
+// This function always uses the real OS, including in native Windows test builds.
+fn windows_native_error_message(code u32) string {
+	$if windows {
 		mut error_number := code
 		mut module := unsafe { voidptr(nil) }
 		mut flags := u32(0x1000 | 0x0200)
@@ -56,7 +62,7 @@ fn windows_console_error_message(code u32) string {
 	}
 }
 
-// STUB: String::from_utf16 rejects unpaired surrogates; V's Windows conversion
+// String::from_utf16 rejects unpaired surrogates; V's Windows conversion
 // accepts WTF-8, so validate the native buffer before producing an owned message.
 fn windows_console_valid_utf16(buffer &[2048]u16, length int) bool {
 	mut index := 0
@@ -74,23 +80,4 @@ fn windows_console_valid_utf16(buffer &[2048]u16, length int) bool {
 		}
 	}
 	return true
-}
-
-// STUB: std::io::ErrorKind cases available in this port for Win32 failures.
-// Untranslated ErrorKind cases remain other while retaining their native code.
-fn windows_console_error_kind(code u32) ErrorKind {
-	return match code {
-		2, 3, 15, 53, 67 { .not_found }
-		5, 10013 { .permission_denied }
-		80, 183 { .already_exists }
-		87, 10022 { .invalid_input }
-		109, 232 { .broken_pipe }
-		120 { .unsupported }
-		10035 { .would_block }
-		121, 258, 594, 995, 1053, 1121, 1460, 5910, 7012, 7040, 8014, 8226, 9705, 13805, 15402,
-		15403, 10060 {
-			.timed_out
-		}
-		else { .other }
-	}
 }

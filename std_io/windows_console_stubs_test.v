@@ -46,12 +46,12 @@ fn test_windows_console_last_os_error_keeps_unknown_high_codes_and_zero_native()
 	foundation.reset_test_last_error()
 	foundation.set_test_last_error(0xf123_4567)
 	high_error := Error.last_os_error()
-	assert high_error.kind() == .other
+	assert high_error.kind() == .uncategorized
 	assert high_error.code() == -249346713
 	assert high_error.msg() == 'fixture Windows error 4045620583 (os error -249346713)'
 	foundation.set_test_last_error(0)
 	zero_error := Error.last_os_error()
-	assert zero_error.kind() == .other
+	assert zero_error.kind() == .uncategorized
 	assert zero_error.code() == 0
 	assert zero_error.msg() == 'fixture Windows error 0 (os error 0)'
 }
