@@ -1,0 +1,78 @@
+name: Capture Unicode segmentation properties
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/unicode-segmentation-properties.yml
+      - unicode_segmentation/fixtures/quickcheck_generator/**
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install and verify the pinned Rust compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/unicode-segmentation-capture"
+          rustup toolchain install 1.95.0 --profile minimal
+          rustc +1.95.0 --version --verbose > "$RUNNER_TEMP/unicode-segmentation-capture/rustc-version.txt"
+          cargo +1.95.0 --version > "$RUNNER_TEMP/unicode-segmentation-capture/cargo-version.txt"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          version = (Path(os.environ['RUNNER_TEMP']) / 'unicode-segmentation-capture/rustc-version.txt').read_text()
+          assert 'release: 1.95.0\n' in version, version
+          assert 'commit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860\n' in version, version
+          PY
+      - name: Run the five original QuickCheck properties and capture inputs
+        working-directory: unicode_segmentation/fixtures/quickcheck_generator
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/unicode-segmentation-capture-target"
+          cargo +1.95.0 generate-lockfile
+          cargo +1.95.0 run --locked --quiet > "$RUNNER_TEMP/unicode-segmentation-capture/inputs-scalars.txt"
+          python3 capture_to_json.py "$RUNNER_TEMP/unicode-segmentation-capture/inputs-scalars.txt"
+          cp Cargo.lock "$RUNNER_TEMP/unicode-segmentation-capture/Cargo.lock"
+          cp ../quickcheck_inputs.jsonl ../quickcheck_manifest.json "$RUNNER_TEMP/unicode-segmentation-capture/"
+      - name: Record source and artifact provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          output = Path(os.environ['RUNNER_TEMP']) / 'unicode-segmentation-capture'
+          sources = Path('unicode_segmentation/fixtures/quickcheck_generator')
+          proof = {
+              'repository': os.environ['GITHUB_REPOSITORY'],
+              'commit': os.environ['GITHUB_SHA'],
+              'run_id': os.environ['GITHUB_RUN_ID'],
+              'quickcheck_commit': '10c1f3693b1abd0124c0c69a767b1726842e52ae',
+              'unicode_segmentation_commit': '9e3f88c06ca275294ef4cb1daf0789f06a28611d',
+              'rust_commit': '59807616e1fa2540724bfbac14d7976d7e4a3860',
+              'files_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in output.iterdir() if p.is_file()},
+              'capture_source_sha256': {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in [sources / 'Cargo.toml', sources / 'src/main.rs', sources / 'capture_to_json.py']},
+          }
+          (output / 'provenance.json').write_text(json.dumps(proof, indent=2) + '\n')
+          PY
+      - name: Upload verified property inputs and dependency lock
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: unicode-segmentation-properties-${{ github.sha }}
+          path: ${{ runner.temp }}/unicode-segmentation-capture/
+          if-no-files-found: error
+          retention-days: 14

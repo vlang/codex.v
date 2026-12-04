@@ -1,0 +1,9 @@
+[package]
+name = "codex-unicode-segmentation-property-inputs"
+version = "0.0.0"
+edition = "2018"
+publish = false
+
+[dependencies]
+quickcheck = { git = "https://github.com/BurntSushi/quickcheck.git", rev = "10c1f3693b1abd0124c0c69a767b1726842e52ae", default-features = false }
+unicode-segmentation = { git = "https://github.com/unicode-rs/unicode-segmentation.git", rev = "9e3f88c06ca275294ef4cb1daf0789f06a28611d" }
